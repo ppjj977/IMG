@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2933">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Wardrobe</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">Wardrobe</h1>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-stats" title="Statistics" aria-label="Statistics">&#9776;</button>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab active" data-route="closet"><span class="tab-icon">&#128085;</span>Closet</button>
+    <button class="tab" data-route="outfits"><span class="tab-icon">&#10024;</span>Outfits</button>
+    <button class="tab tab-add" id="btn-add" aria-label="Add item"><span class="tab-icon">&#43;</span>Add</button>
+    <button class="tab" data-route="laundry"><span class="tab-icon">&#129530;</span>Laundry</button>
+    <button class="tab" data-route="settings"><span class="tab-icon">&#9881;</span>Settings</button>
+  </nav>
+
+  <!-- Hidden file inputs used for camera / gallery -->
+  <input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="file-gallery" accept="image/*" multiple hidden>
+  <input type="file" id="file-import" accept="application/json,.json" hidden>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
