@@ -2,9 +2,10 @@
  * Stores:
  *   items   - clothing items (metadata + photo/thumbnail blobs)
  *   outfits - named groups of item ids
+ *   plans   - one record per calendar day: planned/worn outfits and items (keyed by YYYY-MM-DD)
  */
 const DB_NAME = 'wardrobe';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const DB = (() => {
   let dbPromise = null;
@@ -23,6 +24,9 @@ const DB = (() => {
         if (!db.objectStoreNames.contains('outfits')) {
           const outfits = db.createObjectStore('outfits', { keyPath: 'id' });
           outfits.createIndex('createdAt', 'createdAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains('plans')) {
+          db.createObjectStore('plans', { keyPath: 'date' });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -78,6 +82,13 @@ const DB = (() => {
       put: (o) => put('outfits', o),
       remove: (id) => remove('outfits', id),
       clear: () => clear('outfits'),
+    },
+    plans: {
+      all: () => getAll('plans'),
+      get: (date) => get('plans', date),
+      put: (p) => put('plans', p),
+      remove: (date) => remove('plans', date),
+      clear: () => clear('plans'),
     },
   };
 })();
