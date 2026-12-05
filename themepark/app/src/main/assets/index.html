@@ -358,7 +358,7 @@ function trackTap(x,y){
   const e=EL[CB.el];
   if(cbSpeed()<e.need){toast('The train needs more speed! Build a hill and drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
   z=h.z;type=CB.el;c=pieceCost(z)+e.cost;
- }else{z=clamp(h.z+CB.dz,0,10);c=pieceCost(z)+(Math.abs(CB.dz)===2?20:0)}
+ }else{z=clamp(h.z+CB.dz,0,20);if(h.z+CB.dz>20)toast("Maximum coaster height is 20","bad");c=pieceCost(z)+(Math.abs(CB.dz)===2?20:0)}
  if(!spend(c))return;
  b.pieces.push({x,y,z,c,t:type});b.tiles.push([x,y]);S.occ[i]=b;b.cost+=c;S.ver++;
  if(type){toast('🎢 '+EL[type].name+' added!','good');CB.el=null;CB.dz=0}
@@ -754,7 +754,7 @@ const TIPS=[
   'Unhappy guests? Try a gift shop, info booth or first aid post, plus benches and bins.']],
  ['Rides and coasters',[
   'Roller coaster: place a Station, then tap the glowing blue tiles to add track. Tap the station again to close the loop.',
-  'Use ▲ Climb to build a big hill, then ▼ Drop to come down fast. Drops make a coaster exciting.',
+  'Use ▲ Climb to build a big hill (up to height 20), then ▼ Drop to come down fast. Drops make a coaster exciting.',
   'The track must come back to the ground before it joins the station.',
   'Inversions! Press 🔄 Loop, 🌀 Corkscrew or 🔁 Barrel roll in the coaster panel, then tap a glowing tile. They make a coaster much more exciting.',
   'Inversions need speed. Build a hill with ▲ then a big ▼ drop first. Loops need a drop of 2 levels, corkscrews and barrel rolls need 1.',
