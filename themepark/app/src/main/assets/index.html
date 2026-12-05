@@ -67,6 +67,14 @@ button{background:linear-gradient(180deg,#4a5c9c,#34426b);box-shadow:0 1px 3px r
 #cbp button.on{background:linear-gradient(180deg,#ffd166,#f4a100)}
 #zoom button{background:rgba(26,36,72,.75)}
 .toast{border:1px solid rgba(255,255,255,.15);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+@media (max-height:480px){
+#top{font-size:12px;padding-top:2px;padding-bottom:2px}.pill{padding:2px 7px}
+.card{min-width:64px;padding:2px 5px;font-size:10px;border-radius:9px}.card .ic{font-size:21px;line-height:23px}
+#items{padding:3px 8px;gap:5px}#tabs{padding-bottom:3px}#tabs button{font-size:12px;padding:3px 9px}
+#confirm,#cbp{bottom:calc(86px + env(safe-area-inset-bottom));padding:5px 8px}
+#zoom{bottom:calc(92px + env(safe-area-inset-bottom))}#zoom button{width:34px;height:34px}
+#info{top:34px;width:210px;font-size:12px;padding:8px}#toasts{top:36px}
+}
 </style>
 </head>
 <body>
@@ -115,7 +123,7 @@ const $=id=>document.getElementById(id);
 const canvas=$('c'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1;
 const cam={x:0,y:0,z:1};
-let S=null,tool=null,sel=null,CB=null,gh=null,speed=1,tab='paths',menuOpen=false,hudT=0,saveT=0;
+let S=null,panel='hint',tool=null,sel=null,CB=null,gh=null,speed=1,tab='paths',menuOpen=false,hudT=0,saveT=0;
 const idx=(x,y)=>y*N+x, inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -235,7 +243,7 @@ function placeAt(id,x,y){
   if(!spend(def.cost))return false;
   const b=addB('coaster',x,y,{draft:true,pieces:[],cost:def.cost,dur:20,cap:12,price:5,exc:0,int:0,acc:[[x,y]]});
   CB={draft:b,dz:0};
-  tool='coaster_track';tab='coaster';gh=null;updateCB();buildTabs();buildItems();showConfirm();
+  tool='coaster_track';tab='coaster';panel='cat';gh=null;updateCB();buildTabs();buildItems();showConfirm();
   toast('Tap an adjacent tile to start laying track','good');
   return true;
  }
@@ -267,7 +275,7 @@ function cbUndo(){
  const p=b.pieces.pop();b.tiles.pop();S.occ[idx(p.x,p.y)]=null;b.cost-=p.c;S.money+=p.c;S.ver++;updateCB();
 }
 function cbCancel(){
- if(!CB)return;const b=CB.draft;const c=b.cost;removeB(b,false);S.money+=c;CB=null;tool=null;gh=null;updateCB();buildItems();showConfirm();toast('Coaster cancelled, money refunded');
+ if(!CB)return;const b=CB.draft;const c=b.cost;removeB(b,false);S.money+=c;CB=null;tool=null;panel='hint';gh=null;updateCB();buildTabs();buildItems();showConfirm();toast('Coaster cancelled, money refunded');
 }
 function finishCoaster(){
  const b=CB.draft,P=b.pieces,zs=[0,...P.map(p=>p.z),0];
@@ -281,8 +289,8 @@ function finishCoaster(){
  b.dur=clamp(Math.round(L*0.9),12,50);
  b.price=Math.round(b.exc*0.9+1.5);
  b.draft=false;b.state='idle';b.t=0;
- CB=null;tool=null;gh=null;sel=b;
- updateCB();buildItems();showConfirm();showInfo();S.ver++;
+ CB=null;tool=null;panel='hint';gh=null;sel=b;
+ updateCB();buildTabs();buildItems();showConfirm();showInfo();S.ver++;
  toast('Coaster open! Excitement '+b.exc+', Intensity '+b.int,'good');confetti(b.x+.5,b.y+.5,30,70);
 }
 function updateCB(){
@@ -1022,13 +1030,13 @@ function fmt(n){return(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString()}
 function buildTabs(){
  const t=$('tabs');t.innerHTML='';
  const mk=(label,fn,on)=>{const b=document.createElement('button');b.textContent=label;if(on)b.className='on';b.onclick=fn;t.appendChild(b)};
- mk('✋ Select',()=>{tool=null;gh=null;showConfirm();buildTabs();buildItems()},tool===null);
- mk('🧹 Bulldoze',()=>{tool='bulldoze';gh=null;showConfirm();buildTabs();buildItems()},tool==='bulldoze');
- for(const c of PALETTE)mk(c.icon+' '+c.name,()=>{tab=c.id;if(c.id==='coaster'&&CB)tool='coaster_track';buildTabs();buildItems()},tab===c.id&&tool!==null&&tool!=='bulldoze');
+ mk('✋ Select',()=>{tool=null;panel='hint';gh=null;showConfirm();buildTabs();buildItems()},tool===null&&panel==='hint');
+ mk('🧹 Bulldoze',()=>{tool='bulldoze';panel='hint';gh=null;showConfirm();buildTabs();buildItems()},tool==='bulldoze');
+ for(const c of PALETTE)mk(c.icon+' '+c.name,()=>{tab=c.id;panel='cat';if(c.id==='coaster'&&CB)tool='coaster_track';else if(tool==='bulldoze'||tool==='coaster_track')tool=null;buildTabs();buildItems()},panel==='cat'&&tab===c.id);
 }
 function buildItems(){
  const el=$('items');el.innerHTML='';
- if(tool===null||tool==='bulldoze'){
+ if(panel==='hint'){
   const c=document.createElement('div');c.style.cssText='font-size:13px;padding:8px 4px;opacity:.9';
   c.textContent=tool===null?'Select tool: tap a ride, shop or toilet to see details and set prices. Drag to move the map.':'Bulldoze: drag over paths and objects to remove them (50% refund). Coasters are sold from the Select tool.';
   el.appendChild(c);return;
@@ -1040,7 +1048,7 @@ function buildItems(){
   card.dataset.id=id;
   card.onclick=()=>{
    if(id==='station'&&CB){tool='coaster_track';buildTabs();buildItems();showConfirm();return}
-   tool=id;gh=null;buildItems();showConfirm();buildTabs();
+   tool=id;panel='cat';gh=null;buildItems();showConfirm();buildTabs();
    if(DEFS[id].mode==='place')toast('Tap the map to position, then press ✔ Build');
   };
   el.appendChild(card);
@@ -1134,7 +1142,7 @@ function load(){
  }catch(e){return false}
 }
 window.__save=save;
-window.onBack=()=>{if(menuOpen){menuOpen=false;$('menu').style.display='none';return true}if(tool!==null&&!CB){tool=null;gh=null;showConfirm();buildTabs();buildItems();return true}menuOpen=true;$('menu').style.display='flex';return true};
+window.onBack=()=>{if(menuOpen){menuOpen=false;$('menu').style.display='none';return true}if((tool!==null||panel==='cat')&&!CB){tool=null;panel='hint';gh=null;showConfirm();buildTabs();buildItems();return true}menuOpen=true;$('menu').style.display='flex';return true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 /* ---------- main loop ---------- */
