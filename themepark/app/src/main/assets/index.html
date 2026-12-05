@@ -17,6 +17,11 @@ button:disabled{opacity:.4}
 .pill button{padding:2px 8px;border-radius:8px}
 #money{color:#7dff9a}
 .spacer{flex:1}
+#fbBtn{flex:0 0 auto;padding:4px 10px;border-radius:14px;position:relative}
+#fbBtn.new{box-shadow:0 0 0 2px #ffd166,0 0 10px rgba(255,209,102,.7)}
+.fbrow{display:flex;align-items:center;gap:8px;margin:7px 0}
+.fbrow .bar{height:8px;border-radius:5px;background:linear-gradient(90deg,#ffd166,#e0503f);margin-top:3px}
+.fbq{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}
 #openBtn{font-weight:700;padding:4px 10px;border-radius:14px}
 #openBtn.open{background:linear-gradient(180deg,#3ccf62,#238c43)}
 #openBtn.closed{background:linear-gradient(180deg,#e0503f,#a82d20);animation:pulse 1.4s infinite}
@@ -94,6 +99,7 @@ button:disabled{opacity:.4}
   <div class="pill">👥 <b id="guests">0</b></div>
   <div class="pill">⭐ <b id="rating">0</b></div>
   <div class="pill">📅 Day <b id="day">1</b> <span id="clock"></span></div>
+  <button id="fbBtn">📣</button>
   <button id="openBtn" class="closed">🔴 CLOSED</button>
   <div class="pill">🎟️ Entry <button id="ep-">-</button><b id="entry">$5</b><button id="ep+">+</button></div>
   <div class="pill"><button id="sp0">⏸</button><button id="sp1">▶</button><button id="sp2">⏩</button><button id="sp3">⏭</button></div>
@@ -213,7 +219,7 @@ function baseWorld(){
 }
 function blankState(diff){
  return {diff,money:DIFF[diff].money,day:1,dayT:0,entry:5,open:false,ground:baseWorld(),pst:new Uint8Array(N*N),occ:new Array(N*N).fill(null),blds:[],guests:[],nextId:1,rating:25,
-  ver:0,spawnT:2,floaters:[],ach:{},goal:0,fair:3,connRides:0,excSum:0,avgHappy:50,
+  ver:0,spawnT:2,floaters:[],ach:{},goal:0,fb:{},feed:[],fbNew:false,cnt:{toil:0,food:0,drink:0,atm:0,rides:0,sc:0},fair:3,connRides:0,excSum:0,avgHappy:50,
   stats:{inc:0,out:0,dayInc:0,dayOut:0,total:0,peak:0,refunds:0,dayRefunds:0,dayTickets:0},reach:null,reachT:0};
 }
 function newGame(diff){
@@ -404,20 +410,59 @@ function spawnGuest(){
  const g={cx:ENTR.x,cy:ENTR.y,x:ENTR.x+.5,y:ENTR.y+.5,tx:ENTR.x+.5,ty:ENTR.y+.5,px:-1,py:-1,ox:rnd(-.22,.22),oy:rnd(-.22,.22),
   hunger:rnd(0,40),thirst:rnd(0,40),toilet:rnd(0,30),happy:rnd(60,90),money:Math.round(rnd(25,90)),pref:rnd(2,8),stay:rnd(160,320),time:0,
   state:'walk',goal:null,route:[],leaving:false,rode:{},col:GCOL[Math.floor(Math.random()*GCOL.length)],skin:SKIN[Math.floor(Math.random()*SKIN.length)],
-  ph:Math.random()*6,spd:rnd(1.2,1.8),wait:0,waitT:0,stuck:0,idle:false,leaveT:0,paid:S.entry,vt:rnd(25,45),judged:false,bub:null,bt:0,rides:0};
+  ph:Math.random()*6,spd:rnd(1.2,1.8),wait:0,waitT:0,stuck:0,idle:false,leaveT:0,paid:S.entry,vt:rnd(25,45),judged:false,bub:null,bt:0,rides:0,cd:rnd(0,8),ct:rnd(0,2),say:null,good:false};
  S.guests.push(g);
  chooseNext(g);
 }
 function judge(g){
  if(g.paid<=0)return;
  const K=DIFF[S.diff].refundK,ratio=g.paid/Math.max(1,S.fair),none=S.connRides===0;
- if(!(none||ratio>K))return;
+ if(!(none||ratio>K)){return}
+ if(!none&&ratio>K*.9)moan(g,'price','The ticket was way too expensive!');
  const chance=none?1:clamp((ratio-K)*1.2+.2,0,1);
  if(Math.random()>=chance)return;
  S.money-=g.paid;S.stats.refunds++;S.stats.dayRefunds++;S.stats.inc-=g.paid;S.stats.dayInc-=g.paid;
  S.floaters.push({x:g.x,y:g.y,t:0,txt:'REFUND -$'+g.paid,bad:true});
- g.bub='💸';g.bt=3;g.happy=0;g.leaving=true;g.goal=null;g.route=[];g.refund=true;
+ g.bub='💸';g.say='I want my money back!';g.good=false;g.bt=4;g.cd=30;S.fb.price=(S.fb.price||0)+1;S.fbNew=true;S.feed.unshift({k:'price',txt:'I want my money back!',day:S.day});g.happy=0;g.leaving=true;g.goal=null;g.route=[];g.refund=true;
  if(S.stats.refunds===1||S.stats.refunds%6===0)toast(none?'Guests want refunds! There is nothing to ride yet.':'Guests want refunds! The ticket costs more than your park is worth.','bad');
+}
+const MOANS={
+ toilet:{e:'🚽',lab:'Toilets',t:['I need the loo!','Where are the toilets?!','We need more toilets!'],fix:'Build more toilets 🚻 (about one for every 30 guests).'},
+ food:{e:'🍔',lab:'Food',t:["I'm starving!",'Where can I get food?','More food stalls please!'],fix:'Add food stalls 🍔 beside your busiest paths.'},
+ drink:{e:'🥤',lab:'Drinks',t:["I'm so thirsty!",'Nowhere to buy a drink!','More drinks please!'],fix:'Add drinks stalls 🥤 or a water fountain 🚰.'},
+ queue:{e:'😤',lab:'Queues',t:['This queue is far too long!','I have waited ages!','Build another ride!'],fix:'Build more rides, or raise the price of the busy ride a little.'},
+ cash:{e:'💸',lab:'Out of cash',t:["I've run out of money!",'Is there a cash machine?'],fix:'Build a cash machine 🏧 so guests can keep spending.'},
+ nothing:{e:'🥱',lab:'Nothing to do',t:['There is nothing to do here!','Where are the rides?!'],fix:'Build rides beside paths that connect to the entrance.'},
+ boring:{e:'😴',lab:'Not enough rides',t:["I'd like more rides!",'This park is a bit boring.'],fix:'Add more rides: some gentle ones and some thrill rides.'},
+ ugly:{e:'🌳',lab:'Scenery',t:['It is so bare here!','Plant some trees please!'],fix:'Plant trees 🌳 and flowers 🌷 and add benches.'},
+ price:{e:'💰',lab:'Prices',t:['That is too expensive!','Way too pricey!','Lower the prices!'],fix:'Lower the price of rides, food or the entry ticket.'},
+ scary:{e:'😱',lab:'Too scary',t:['These rides are too scary!','Anything gentler?'],fix:'Add gentle rides like the carousel, teacups and playground.'},
+ broken:{e:'🔧',lab:'Broken rides',t:['The ride is broken!','Fix the ride please!'],fix:'Repair broken rides quickly: tap the ride, press Repair.'},
+ unhappy:{e:'😠',lab:'Unhappy',t:["I'm not having fun.",'This park is not great.'],fix:'Check food, toilets and queues. Benches, trees and a gift shop help.'},
+ praise:{e:'😍',lab:'Happy comments',t:['I love this park!','Best day ever!','That was brilliant!'],fix:'Keep it up!'}
+};
+function moan(g,k,txt){
+ if(g.cd>0)return false;
+ const m=MOANS[k];g.cd=rnd(20,32);
+ S.fb[k]=(S.fb[k]||0)+1;if(k!=='praise')S.fbNew=true;
+ const say=txt||m.t[Math.floor(Math.random()*m.t.length)];
+ let shown=0;for(const x of S.guests)if(x.bt>0&&x.say)shown++;
+ if(shown<6){g.bub=m.e;g.say=say;g.bt=4.5;g.good=k==='praise'}
+ S.feed.unshift({k,txt:say,day:S.day});if(S.feed.length>14)S.feed.pop();
+ return true;
+}
+function checkMoans(g){
+ const C=S.cnt;
+ if(g.toilet>78){if(C.toil===0)return moan(g,'toilet');if(g.toilet>92)return moan(g,'toilet',['Not enough toilets!','The toilets are too far away!'][Math.floor(Math.random()*2)])}
+ if(g.hunger>75){if(C.food===0)return moan(g,'food');if(g.hunger>92)return moan(g,'food','Not enough food stalls!')}
+ if(g.thirst>75){if(C.drink===0)return moan(g,'drink');if(g.thirst>92)return moan(g,'drink','Need more drinks stalls!')}
+ if(g.state==='wait'&&g.waitT>8)return moan(g,'queue');
+ if(g.money<8&&g.time>20&&C.atm===0&&!g.leaving)return moan(g,'cash');
+ if(g.time>12&&C.rides===0)return moan(g,'nothing');
+ if(g.time>40&&C.rides<3&&Math.random()<.4)return moan(g,'boring');
+ if(g.happy<38&&C.sc<6)return moan(g,'ugly');
+ if(g.happy<28)return moan(g,'unhappy');
+ return false;
 }
 const Q=new Int16Array(N*N);
 function bfs(sx,sy){
@@ -448,24 +493,28 @@ function decide(g){
  if(g.toilet>70)need='toilet';else if(g.thirst>60)need='drink';else if(g.hunger>60)need='food';
  else if(g.money<12&&g.time>20&&g.time<g.stay*.7)need='cash';
  else if(g.happy<45&&Math.random()<.5)need='fun';
- let best=null,bs=1e9;
+ let best=null,bs=1e9,rejShop=0;
  if(need){
   for(const b of S.blds){
    if(b.draft)continue;
    if(need==='toilet'?b.kind!=='toilet':!(b.kind==='shop'&&b.def.serves.includes(need)))continue;
-   if(b.kind==='shop'&&(b.price>g.money||b.price>b.def.price*2.5+1))continue;
+   if(b.kind==='shop'&&(b.price>g.money||b.price>b.def.price*2.5+1)){if(b.price>b.def.price*2.5+1)rejShop++;continue}
    const a=nearAccess(b,B);if(!a)continue;
    const s=a.d+Math.random()*5;if(s<bs){bs=s;best={b,a}}
   }
  }
+ if(!best&&rejShop>0)moan(g,'price','The food is way too expensive!');
  if(!best&&(!need||need==='fun'||need==='cash')&&Math.random()<0.6){
-  bs=-1e9;
+  bs=-1e9;let rejP=0,rejS=0;
   for(const b of S.blds){
    if(b.kind!=='ride'||b.draft||b.broken)continue;
-   if(b.price>g.money||b.price>(b.exc*1.8+1)*1.35||b.int>g.pref+2.5||(g.rode[b.id]||0)>=2)continue;
+   if((g.rode[b.id]||0)>=2)continue;
+   if(b.price>g.money||b.price>(b.exc*1.8+1)*1.35){if(b.price>(b.exc*1.8+1)*1.35)rejP++;continue}
+   if(b.int>g.pref+2.5){rejS++;continue}
    const a=nearAccess(b,B);if(!a)continue;
    const s=b.exc+Math.random()*3-a.d*0.05;if(s>bs){bs=s;best={b,a}}
   }
+  if(!best){if(rejP>0&&rejS===0)moan(g,'price','The rides are too expensive!');else if(rejS>0&&rejP===0)moan(g,'scary')}
  }
  if(best){
   if(best.a.d===0){g.goal=best.b;g.route=[];}
@@ -532,11 +581,12 @@ function tryBoard(g){
  if(!b.broken&&b.state!=='running'&&b.riders.length<b.cap){
   g.money-=b.price;earn(b.price,b,b.x+b.w/2,b.y+b.h/2);
   b.riders.push(g);g.state='riding';g.rode[b.id]=(g.rode[b.id]||0)+1;g.rides++;g.waitT=0;
- }else{g.state='wait';}
+ }else{g.state='wait';if(b.broken)moan(g,'broken')}
 }
 function updateGuest(g,dt){
  const D=DIFF[S.diff];
- g.time+=dt;if(g.bt>0)g.bt-=dt;
+ g.time+=dt;if(g.bt>0)g.bt-=dt;else g.say=null;if(g.cd>0)g.cd-=dt;
+ if(g.state!=='riding'){g.ct-=dt;if(g.ct<=0){g.ct=rnd(1.5,2.5);if(!g.leaving||g.refund)checkMoans(g)}}
  g.hunger=Math.min(100,g.hunger+0.5*dt*D.need);g.thirst=Math.min(100,g.thirst+0.65*dt*D.need);g.toilet=Math.min(100,g.toilet+0.3*dt*D.need);
  const un=(g.hunger>80)+(g.thirst>80)+(g.toilet>85);
  g.happy=clamp(g.happy-0.06*dt*D.need-un*0.35*dt*D.need,0,100);
@@ -565,6 +615,7 @@ function updateRide(b,dt){
    g.state='walk';g.goal=null;g.route=[];
    let h=b.exc*2.2;if(b.int>g.pref+1)h-=8;
    g.happy=clamp(g.happy+h,0,100);g.thirst=Math.min(100,g.thirst+6);
+   if(g.happy>85&&Math.random()<.4)moan(g,'praise');
    chooseNext(g);
   }
   b.riders=[];b.state='idle';b.runs++;b.t=0;
@@ -581,16 +632,18 @@ function connected(b){
  return false;
 }
 function calcRating(){
- let connExc=0,toil=0,food=0,drink=0,sc=0,rides=0;
+ let connExc=0,toil=0,food=0,drink=0,sc=0,rides=0,atm=0;
  for(const b of S.blds){
   if(b.draft)continue;
   const c=connected(b);
   if(b.kind==='ride'&&c&&!b.broken){connExc+=b.exc;rides++}
   else if(b.kind==='toilet'&&c)toil++;
-  else if(b.kind==='shop'&&c){if(b.def.serves.includes('food'))food++;if(b.def.serves.includes('drink'))drink++}
+  else if(b.kind==='shop'&&c){if(b.def.serves.includes('food'))food++;if(b.def.serves.includes('drink'))drink++;if(b.def.serves.includes('cash'))atm++}
   else if(b.kind==='scenery')sc+=b.def.bonus;
  }
  S.excSum=connExc;S.connRides=rides;
+ S.cnt={toil,food,drink,atm,rides,sc};
+ for(const k in S.fb)S.fb[k]*=.985;
  S.fair=+(3+connExc*1.4+(toil?1.5:0)+(food?1.5:0)+(drink?1:0)+Math.min(3,sc*.1)).toFixed(1);
  let hap=50;
  if(S.guests.length)hap=S.guests.reduce((a,g)=>a+g.happy,0)/S.guests.length;
@@ -696,6 +749,7 @@ const TIPS=[
   'Trees, flowers, statues and fountains make guests happier as they walk past.',
   'A mix of gentle rides and thrill rides keeps everybody happy. Little kids like the playground, teacups and carousel.',
   'Some guests hate scary rides. If a ride is too intense, fewer guests will go on it.',
+  'Guests speak up! Watch the speech bubbles above their heads, or tap 📣 at the top to see what they complain about and how to fix it.',
   'Guests run out of cash. Build a cash machine 🏧 so they can keep spending.',
   'Unhappy guests? Try a gift shop, info booth or first aid post, plus benches and bins.']],
  ['Rides and coasters',[
@@ -732,6 +786,7 @@ function advise(){
  else if(disc>0)m='Some buildings have a ⚠️. Join them to the entrance with paths so guests can reach them.';
  else if(S.open&&S.connRides===0)m='Guests have nothing to ride! Build a ride beside your path or close the gate.';
  else if(S.stats.dayRefunds>0)m='Guests are asking for refunds. Check the ticket office: lower the entry price or build more rides.';
+ else if((()=>{let bk=null,bv=3;for(const k in S.fb){if(k==='praise')continue;if(S.fb[k]>=bv){bv=S.fb[k];bk=k}}if(bk){m='Guests are complaining about '+MOANS[bk].lab.toLowerCase()+'. '+MOANS[bk].fix;return true}return false})()){}
  else if(S.guests.length>5&&hungry>S.guests.length*.2&&foodCount()<Math.ceil(S.guests.length/25))m='Lots of hungry guests! Build more food stalls near the paths.';
  else if(S.guests.length>5&&thirsty>S.guests.length*.2)m='Guests are thirsty. Build a drinks stall or a water fountain.';
  else if(S.guests.length>5&&loo>S.guests.length*.15)m='Guests need the toilet! Build more toilets.';
@@ -1141,8 +1196,21 @@ function drawGuest(g){
  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(p[0],p[1]-10-bob,3,7.5);
  circle([p[0],p[1]-12.8-bob],3,g.skin);
  ctx.fillStyle=(g.col==='#ffffff'?'#6b4423':'#3b2a1a');ctx.beginPath();ctx.arc(p[0],p[1]-13.6-bob,3,3.3,6.1);ctx.fill();
- let m=null;if(g.bt>0&&g.bub)m=g.bub;else if(g.toilet>85)m='🚻';else if(g.thirst>85)m='🥤';else if(g.hunger>85)m='🍔';else if(g.happy<20)m='😠';
+ let m=null;if(g.bt>0&&g.say)m=null;else if(g.toilet>85)m='🚻';else if(g.thirst>85)m='🥤';else if(g.hunger>85)m='🍔';else if(g.happy<20)m='😠';
  if(m)emoji(m,[p[0],p[1]-22-bob],10);
+}
+function drawBubble(g){
+ const gx=Math.floor(g.x),gy=Math.floor(g.y);
+ const p=P(g.x+g.ox,g.y+g.oy,(inb(gx,gy)&&S.ground[idx(gx,gy)]===1)?2:0);
+ const txt=(g.bub?g.bub+' ':'')+g.say;
+ ctx.font='bold 9px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+ const w=ctx.measureText(txt).width+12,x=p[0]-w/2,y=p[1]-46,al=Math.min(1,g.bt*1.5);
+ ctx.globalAlpha=al;
+ ctx.fillStyle=g.good?'rgba(226,255,232,.97)':'rgba(255,255,255,.97)';ctx.strokeStyle=g.good?'rgba(40,140,70,.7)':'rgba(190,60,50,.75)';ctx.lineWidth=1.2;
+ ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,16,6);else ctx.rect(x,y,w,16);ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(p[0]-3,y+15.5);ctx.lineTo(p[0]+3,y+15.5);ctx.lineTo(p[0],y+21);ctx.closePath();ctx.fillStyle=g.good?'rgba(226,255,232,.97)':'rgba(255,255,255,.97)';ctx.fill();
+ ctx.fillStyle='#2b2d42';ctx.fillText(txt,x+6,y+8.5);
+ ctx.globalAlpha=1;
 }
 function drawParts(){
  for(const p of parts){
@@ -1263,7 +1331,7 @@ function render(t){
   }]);
  }
  items.push([ENTR.x+ENTR.y+1.5,()=>drawGate(t)]);
- for(const g of S.guests){if(g.state==='riding')continue;items.push([g.x+g.y+g.ox*.5+g.oy*.5,()=>drawGuest(g)])}
+ for(const g of S.guests){if(g.state==='riding')continue;items.push([g.x+g.y+g.ox*.5+g.oy*.5,()=>drawGuest(g)]);if(g.say&&g.bt>0)items.push([1e5+g.x+g.y,()=>drawBubble(g)])}
  if(gh&&gdef&&gdef.mode==='place'&&tool!=='station'){
   const rot=gdef.sym?0:curRot,[gw,gh2]=dims(gdef,rot);
   const fake={type:tool,def:gdef,kind:gdef.kind,x:gh.x,y:gh.y,w:gw,h:gh2,rot,ang:t,sw:0,state:'idle',riders:[],pieces:[],tiles:[],tv:gdef.tv};
@@ -1487,6 +1555,7 @@ $('openBtn').onclick=toggleOpen;$('openBig').onclick=toggleOpen;
 $('advX').onclick=()=>{$('adv').style.display='none'};
 $('goalBox').onclick=()=>showMenu('goals');
 $('menuBtn').onclick=()=>showMenu('main');
+$('fbBtn').onclick=()=>showMenu('feedback');
 function showInfo(){
  const p=$('info');
  if(!sel||sel.removed){p.style.display='none';return}
@@ -1541,6 +1610,7 @@ function hud(){
  $('day').textContent=S.day;
  const mins=Math.floor(9*60+S.dayT/DAY*12*60);$('clock').textContent=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
  $('entry').textContent='$'+S.entry;
+ {let tot=0;for(const k in S.fb)if(k!=='praise')tot+=S.fb[k];const fb=$('fbBtn');fb.textContent='📣'+(tot>=1?' '+Math.round(tot):'');fb.className=S.fbNew&&tot>=2?'new':''}
  const ob=$('openBtn');ob.textContent=S.open?'🟢 OPEN':'🔴 CLOSED';ob.className=S.open?'open':'closed';
  for(let i=0;i<4;i++)$('sp'+i).style.background=speed===i?'#ffb703':'';
  document.querySelectorAll('#items .card').forEach(c=>{const d=DEFS[c.dataset.id];if(d)c.classList.toggle('poor',S.money<d.cost)});
@@ -1555,11 +1625,18 @@ function showMenu(view){
  const box=$('menuBox');let h='';
  if(view==='main'){
   h='<h2>🎢 Coaster Park Tycoon</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+Math.min(S.goal+1,GOALS.length)+' of '+GOALS.length+'</p>'+
-  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="new">🆕 New park</button></div>';
+  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="new">🆕 New park</button></div>';
  }else if(view==='new'||view==='welcome'){
   h='<h2>'+(view==='welcome'?'Welcome to Coaster Park Tycoon!':'Start a new park')+'</h2><p>Build paths, rides, shops and coasters, open the gate and keep your guests happy. Pick your challenge:</p><div class="diff">'+
   DIFF.map((d,i)=>'<button data-a="start" data-d="'+i+'"><b>'+d.icon+' '+d.n+'</b><small>'+d.d+'<br>Start with '+fmt(d.money)+'</small></button>').join('')+'</div>'+
   (view==='new'?'<div class="btns"><button data-a="main">← Back</button></div>':'');
+ }else if(view==='feedback'){
+  const ks=Object.keys(MOANS).filter(k=>k!=='praise'&&(S.fb[k]||0)>=.5).sort((a,b)=>S.fb[b]-S.fb[a]);
+  const mx=ks.length?S.fb[ks[0]]:1;const mood=S.avgHappy>=70?'😄':S.avgHappy>=50?'🙂':S.avgHappy>=35?'😐':'😠';
+  h='<h2>📣 Guest feedback</h2><p>Mood: <b>'+mood+' '+Math.round(S.avgHappy)+'%</b> happy · '+S.guests.length+' guests in the park'+((S.fb.praise||0)>=1?' · 😍 '+Math.round(S.fb.praise)+' happy comments':'')+'</p>'+
+  (ks.length?ks.map(k=>'<div class="fbrow"><span style="font-size:24px">'+MOANS[k].e+'</span><div style="flex:1"><b>'+MOANS[k].lab+'</b> <span style="opacity:.7">('+Math.round(S.fb[k])+' recent)</span><div class="bar" style="width:'+Math.max(8,S.fb[k]/mx*100)+'%"></div><div style="font-size:12px;opacity:.9;margin-top:2px">💡 '+MOANS[k].fix+'</div></div></div>').join(''):'<p>No complaints right now. Your guests are happy! 🎉</p>')+
+  '<h4>Recent comments</h4>'+(S.feed.length?S.feed.map(f=>'<div class="fbq">'+MOANS[f.k].e+' &ldquo;'+f.txt+'&rdquo; <span style="opacity:.5">day '+f.day+'</span></div>').join(''):'<p style="opacity:.7">No comments yet.</p>')+
+  '<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';S.fbNew=false;
  }else if(view==='quick'){
   h='<h2>Quick start</h2><ol><li>Tap <b>🛤️ Paths</b> at the bottom, pick a path, and <b>drag</b> up from the entrance (bottom of the map).</li><li>Tap <b>🎠 Rides</b>, pick a ride, tap the map beside the path, then <b>✔ Build</b>. Use <b>⟳ Rotate</b> to turn it.</li><li>Add <b>🍔 Food</b> and <b>🚻 Toilets</b> next to the path.</li><li>Tap the <b>ticket office</b> (bottom left of the park) and press <b>OPEN</b>.</li><li>Watch the 🎯 goal at the top left and the 🧑‍🔧 advisor for help. Open <b>☰ Menu → Tips & Tricks</b> any time.</li></ol><div class="btns"><button data-a="resume">Let\'s go! ▶</button><button data-a="tips">📖 Tips & Tricks</button></div>';
  }else if(view==='goals'){
