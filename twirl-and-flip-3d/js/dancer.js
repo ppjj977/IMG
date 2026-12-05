@@ -208,14 +208,7 @@ export class Dancer{
     const wq=o=>{o.matrixWorld.decompose(v,q,sv);return q.clone();};
     const srcRestQ={};for(const k in sb)srcRestQ[k]=wq(sb[k]);
     const srcRestPos=sb.Hips.getWorldPosition(new THREE.Vector3());
-    // target rest data (bones are in their rest pose when this runs for the first time)
-    if(!this.restQ){
-      this.restQ=new Map();this.restLocalQ=new Map();this.order=[];
-      this.model.updateMatrixWorld(true);
-      this.hips.traverse(o=>{if(o.isBone){this.order.push(o);this.restQ.set(o,wq(o));this.restLocalQ.set(o,o.quaternion.clone());}});
-      this.hipsRestWorld=this.hips.getWorldPosition(new THREE.Vector3());
-      this.hipsParentRestQ=this.hips.parent?wq(this.hips.parent):new THREE.Quaternion();
-    }
+    this.initRest();
     const sY=this.hipsRestWorld.y/Math.max(1e-6,srcRestPos.y);
     const travel=opts.travel??0;
     const mixer=new THREE.AnimationMixer(source),act=mixer.clipAction(clip);act.play();
@@ -257,6 +250,69 @@ export class Dancer{
     const a=this.actions[id];if(a)a.stop();
     this.mixer.uncacheAction(c,this.model);this.mixer.uncacheClip(c);
     delete this.clips[id];delete this.actions[id];
+  }
+  initRest(){
+    if(this.restQ)return;
+    const v=new THREE.Vector3(),sv=new THREE.Vector3();
+    const wq=o=>{const q=new THREE.Quaternion();o.matrixWorld.decompose(v,q,sv);return q;};
+    this.restQ=new Map();this.restLocalQ=new Map();this.order=[];
+    this.model.updateMatrixWorld(true);
+    this.hips.traverse(o=>{if(o.isBone){this.order.push(o);this.restQ.set(o,wq(o));this.restLocalQ.set(o,o.quaternion.clone());}});
+    this.hipsRestWorld=this.hips.getWorldPosition(new THREE.Vector3());
+    this.hipsParentRestQ=this.hips.parent?wq(this.hips.parent):new THREE.Quaternion();
+    // rest directions of limbs, so the built-in poses work whichever way the character's axes point
+    const P=n=>this.bones[n]?this.bones[n].getWorldPosition(new THREE.Vector3()):null;
+    const dir=(a,b)=>{const A=P(a),B=P(b);return A&&B?B.sub(A).normalize():null;};
+    this.limbDir={LA:dir('LeftArm','LeftForeArm'),RA:dir('RightArm','RightForeArm'),LL:dir('LeftUpLeg','LeftLeg'),RL:dir('RightUpLeg','RightLeg')};
+  }
+  /* Build an animation from keyframed poses (see moves3d.js). Works on any Mixamo-style skeleton. */
+  addBuiltin(id,spec,poseFn){
+    this.initRest();
+    const rad=THREE.MathUtils.degToRad,X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
+    const qa=(ax,deg)=>new THREE.Quaternion().setFromAxisAngle(ax,rad(deg));
+    const key=n=>n.replace(/^mixamorig\d*/,'');
+    const fps=30,N=Math.round(spec.dur*fps)+1,L=this.hipsRestWorld.y,times=new Float32Array(N),pos=new Float32Array(N*3);
+    const qv=new Map();for(const b of this.order)qv.set(b,new Float32Array(N*4));
+    const D=this.limbDir;if(!D.LA||!D.RA||!D.LL||!D.RL)throw new Error('skeleton has no arms or legs');
+    const sideOf=v=>v.x>=0?1:-1;
+    const armDir=(a,f,side)=>{const A=rad(a),F=rad(f);return new THREE.Vector3(side*Math.sin(A)*Math.cos(F),-Math.cos(A)*Math.cos(F),Math.sin(F)).normalize();};
+    const legDir=(s,l,side)=>{const S=rad(s),Lf=rad(l);return new THREE.Vector3(side*Math.sin(S)*Math.cos(Lf),-Math.cos(S)*Math.cos(Lf),Math.sin(Lf)).normalize();};
+    const legSide={Left:this.bones.LeftUpLeg?Math.sign(this.bones.LeftUpLeg.getWorldPosition(new THREE.Vector3()).x-this.hipsRestWorld.x)||1:1};legSide.Right=-legSide.Left;
+    const armSide={Left:sideOf(D.LA),Right:sideOf(D.RA)};
+    const tw=new Map(),Dt=new Map(),I=new THREE.Quaternion(),inv=new THREE.Quaternion();
+    for(let f=0;f<N;f++){
+      const u=f/(N-1);times[f]=f/fps;
+      const p=poseFn(u),r=spec.root(u),own={};
+      own.Hips=qa(Y,r.ry||0).multiply(qa(X,r.rx||0)).multiply(qa(Z,r.rz||0));
+      for(const k of['Spine','Spine1','Spine2'])own[k]=qa(Y,p.tw/3).multiply(qa(Z,p.sb/3)).multiply(qa(X,p.t/3));
+      own.Neck=qa(Z,p.h/2).multiply(qa(X,p.nod/2));own.Head=qa(Z,p.h/2).multiply(qa(X,p.nod/2));
+      for(const sd of['Left','Right']){
+        const a=sd[0]==='L'?'l':'r',ar=sd==='Left'?D.LA:D.RA,ld=sd==='Left'?D.LL:D.RL,as=armSide[sd],ls=legSide[sd];
+        own[sd+'Arm']=new THREE.Quaternion().setFromUnitVectors(ar,armDir(p[a+'a'],p[a+'f'],as));
+        own[sd+'ForeArm']=qa(Z,as*p[a+'ec']).multiply(qa(Y,-as*p[a+'el']));
+        own[sd+'UpLeg']=new THREE.Quaternion().setFromUnitVectors(ld,legDir(p[a+'s'],p[a+'l'],ls));
+        own[sd+'Leg']=qa(X,p[a+'k']);
+      }
+      // keep the lowest foot on the floor unless the move says otherwise
+      const reach=sd=>{const a=sd==='Left'?'l':'r',d=legDir(p[a+'s'],p[a+'l'],legSide[sd]),sh=new THREE.Vector3(0,-Math.cos(rad(p[a+'k'])),-Math.sin(rad(p[a+'k']))).applyQuaternion(own[sd+'UpLeg']);return(-d.y-sh.y)*.47/.94;};
+      const yAuto=L*(Math.max(reach('Left'),reach('Right'))-1);
+      const dy=r.free?r.y:yAuto+(r.y||0);
+      tw.clear();Dt.clear();
+      for(const b of this.order){
+        const k=key(b.name),par=b.parent,parentQ=b===this.hips?this.hipsParentRestQ:(tw.get(par)||this.hipsParentRestQ);
+        const dTot=(b===this.hips?new THREE.Quaternion():(Dt.get(par)||new THREE.Quaternion())).clone().multiply(own[k]||I);
+        Dt.set(b,dTot);
+        const Qw=dTot.clone().multiply(this.restQ.get(b));tw.set(b,Qw);
+        inv.copy(parentQ).invert();qv.get(b).set(inv.clone().multiply(Qw).toArray(),f*4);
+      }
+      const wp=new THREE.Vector3(this.hipsRestWorld.x+(r.x||0),this.hipsRestWorld.y+dy,this.hipsRestWorld.z+(r.z||0));
+      this.hips.parent.worldToLocal(wp);wp.toArray(pos,f*3);
+    }
+    const tracks=[];for(const b of this.order)tracks.push(new THREE.QuaternionKeyframeTrack(b.name+'.quaternion',times,qv.get(b)));
+    tracks.push(new THREE.VectorKeyframeTrack(this.hips.name+'.position',times,pos));
+    const rc=new THREE.AnimationClip(id,spec.dur,tracks);this.clips[id]=rc;
+    const act=this.actions[id]=this.mixer.clipAction(rc);act.setLoop(THREE.LoopRepeat,Infinity);act.play();act.timeScale=0;act.weight=0;act.time=0;
+    return rc;
   }
   hasClip(id){return !!this.clips[id];}
   duration(id){return this.clips[id]?this.clips[id].duration:0;}

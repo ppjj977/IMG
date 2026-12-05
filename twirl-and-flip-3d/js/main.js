@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {World} from './scene.js';
 import {Dancer,loadModel} from './dancer.js';
 import {A,initAudio,startMusic,stopMusic} from './audio.js';
+import {BUILTIN} from './moves3d.js';
 
 /* ============ helpers ============ */
 const $=s=>document.querySelector(s);
@@ -65,11 +66,19 @@ async function loadClip(id,entry){
   if(dancer.hasClip(id))dancer.removeClip(id);
   animOK[id]=false;
   try{
-    const f=await animSource(id,entry.file);if(!f)return false;
-    const model=await loadModel(f.src);
-    dancer.addClip(id,model,entry.clip??0,{travel:entry.travel??0});
-    animOK[id]=f.kind;return true;
-  }catch(e){console.warn('animation',id,e);animOK[id]=false;return false;}
+    const f=await animSource(id,entry.file);
+    if(f){
+      const model=await loadModel(f.src);
+      dancer.addClip(id,model,entry.clip??0,{travel:entry.travel??0});
+      animOK[id]=f.kind;return true;
+    }
+  }catch(e){console.warn('animation',id,e);}
+  // no file (or it did not work): use the built-in animation for this move
+  try{
+    const spec=BUILTIN[id];
+    if(spec){dancer.addBuiltin(id,spec,typeof spec.keys==='function'?spec.keys:null);animOK[id]='built-in';return true;}
+  }catch(e){console.warn('built-in',id,e);}
+  return false;
 }
 async function loadDancer(){
   const def=CHARS.find(c=>c.id===S.style.dancer)||CHARS[0];
@@ -139,6 +148,7 @@ function current(T){
     if(idx>0){const ps=G.slots[idx-1],pc=moveClip(ps,1,idx-1);prevL={id:pc.cid,time:pc.t,weight:1};}
     out.layers=blend(prevL,curL,since);if(u<.5)out.name=s.m.name+'!';return out;
   }
+  if(G.freeze){const m=MOVES[G.freeze.id],slot={m,len:m.beats||4};G.beat=60/S.bpm;const c=moveClip(slot,G.freeze.u,0);out.layers=[{id:c.cid,time:c.t,weight:1}];return out;}
   if(G.pv){
     const m=MOVES[G.pv.id],slot={m,len:m.beats||4},win=slot.len*(60/S.bpm);G.beat=60/S.bpm;
     const e=(nowP()-G.pv.start)/win;
@@ -280,11 +290,11 @@ function renderStyle(){
 const missing=()=>ORDER.filter(id=>!animOK[id]);
 function renderRoutine(){
   const slots=Array.from({length:8},(_,i)=>{const m=S.routine[i];return m?`<button class="slot f" data-act="slot" data-i="${i}">${MOVES[m].emoji}</button>`:`<button class="slot" disabled>${i+1}</button>`;}).join('');
-  const cards=ORDER.map(id=>{const m=MOVES[id],lock=!owns('move:'+id,m.cost);return `<div class="mv ${lock?'lock':''}" data-act="addmove" data-id="${id}" role="button">${animOK[id]?'':'<span class="badge">needs file</span>'}<button class="pv" data-act="prev" data-id="${id}" aria-label="Preview">▶</button><span class="e">${m.emoji}</span><b>${esc(m.name)}</b><i>${lock?'🔒 🪙'+m.cost:m.kind}</i></div>`;}).join('');
+  const cards=ORDER.map(id=>{const m=MOVES[id],lock=!owns('move:'+id,m.cost);return `<div class="mv ${lock?'lock':''}" data-act="addmove" data-id="${id}" role="button">${animOK[id]==='built-in'?'':animOK[id]?'<span class="badge" style="background:#7dffb0;color:#0a5a2a">pro</span>':'<span class="badge">needs file</span>'}<button class="pv" data-act="prev" data-id="${id}" aria-label="Preview">▶</button><span class="e">${m.emoji}</span><b>${esc(m.name)}</b><i>${lock?'🔒 🪙'+m.cost:m.kind}</i></div>`;}).join('');
   const stages=Object.entries(STAGES).map(([id,[n,cost]])=>{const lock=!owns('stage:'+id,cost);return `<button class="chip ${S.stage===id?'sel':''}" data-act="stage" data-id="${id}" data-cost="${cost}">${n}${lock?`<small>🔒${cost}</small>`:''}</button>`;}).join('');
   const tempos=[['Chill',90],['Groove',105],['Fast',124]].map(([n,v])=>`<button class="chip ${S.bpm===v?'sel':''}" data-act="bpm" data-v="${v}">${n}</button>`).join('');
   const saved=S.saved.length?S.saved.map((r,i)=>`<div class="saved"><div class="t">${esc(r.name)}<small>${r.moves.map(m=>MOVES[m]?MOVES[m].emoji:'').join(' ')}</small></div><button class="btn sm alt" data-act="loadr" data-i="${i}">Load</button><button class="x" data-act="delr" data-i="${i}" aria-label="Delete">✖</button></div>`).join(''):'<p style="font-weight:700;color:#a07bc0;margin:0">No saved routines yet.</p>';
-  const miss=missing(),note=miss.length?`<div class="note">${miss.length} of ${ORDER.length} moves have no animation file yet, so they show a placeholder dance. Add them in the Setup tab.</div>`:'';
+  const bi=ORDER.filter(id=>animOK[id]==='built-in').length,note=bi?`<div class="note">${bi} of ${ORDER.length} moves use the simple built-in animation. Add Mixamo files in the Setup tab for lifelike movement (cards marked <b>pro</b> already have one).</div>`:'';
   $('#tab-routine').innerHTML=`${note}<h3>Your routine (${S.routine.length}/8) · tap a move to remove it</h3><div class="slots">${slots}</div>
   <h3>Moves · tap to add, ▶ to preview</h3><div class="moves">${cards}</div>
   <h3>Stage</h3><div class="row">${stages}</div>
@@ -300,7 +310,7 @@ function renderMe(){
   <h3>Best scores</h3>${bests}
   <div class="big"><button class="btn alt sm" data-act="reset" style="flex:1;opacity:.7">Start again from scratch</button></div>`;
 }
-function statusText(id){return animOK[id]==='import'?'✅ imported on this device':animOK[id]==='file'?'✅ from assets/anims':'⚠️ not added yet (placeholder)';}
+function statusText(id){return animOK[id]==='import'?'✅ imported on this device':animOK[id]==='file'?'✅ from assets/anims':animOK[id]==='built-in'?'🙂 using the built-in animation':'⚠️ not available';}
 function renderSetup(){
   const row=(id,name,hint)=>`<div class="file"><div class="t">${esc(name)}<small>${statusText(id)}${hint?' · '+hint:''}</small></div>${animOK[id]==='import'?`<button class="x" data-act="unimport" data-id="${id}" aria-label="Remove">✖</button>`:''}<label>Choose file<input type="file" accept=".fbx,.glb,.gltf" data-anim="${id}"></label></div>`;
   const chars=CHARS.map(c=>`<div class="file"><div class="t">${esc(c.name)}<small>character file · FBX or GLB from Mixamo</small></div><label>Choose file<input type="file" accept=".fbx,.glb,.gltf" data-char="${c.id}"></label></div>`).join('');
