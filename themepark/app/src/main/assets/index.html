@@ -67,6 +67,9 @@ button:disabled{opacity:.4}
 #adv .x{position:absolute;right:4px;top:4px;padding:0 6px;font-size:12px}
 #menu{position:fixed;inset:0;background:rgba(10,15,35,.82);display:none;align-items:center;justify-content:center;z-index:20}
 #menu .box{background:#222c4f;border-radius:16px;padding:16px 20px;width:min(640px,94vw);max-height:92vh;overflow:auto;font-size:14px;line-height:1.45;touch-action:pan-y}
+#menu .box,#menu .box *{touch-action:pan-y}
+#menu .box{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
+#menuX{position:sticky;top:0;float:right;z-index:3;width:38px;height:38px;border-radius:19px;padding:0;font-size:20px;line-height:38px;background:#e0503f;margin:-6px -10px 0 8px}
 #menu h2{margin:0 0 8px}
 #menu h4{margin:12px 0 4px;color:#ffd166}
 #menu li{margin:4px 0}
@@ -1438,7 +1441,8 @@ function setGhost(sx,sy){
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
  if(menuOpen)return;
- canvas.setPointerCapture(e.pointerId);
+ try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+ if(e.pointerType==='touch'&&ptrs.size>=2){ptrs.clear();pinch=null;drag=null}
  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptrs.size>=2){
   const [a,b]=[...ptrs.values()];
@@ -1458,7 +1462,7 @@ canvas.addEventListener('pointermove',e=>{
  if(pinch&&ptrs.size>=2){
   const [a,b]=[...ptrs.values()];
   const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
-  const nz=clamp(pinch.z*d/pinch.d,.35,2.6);
+  const nz=clamp(pinch.z*Math.max(d,30)/Math.max(pinch.d,30),.35,2.6);
   const wx=(pinch.cx-pinch.mx)/pinch.z,wy=(pinch.cy-pinch.my)/pinch.z;
   cam.z=nz;cam.x=cx-wx*nz;cam.y=cy-wy*nz;clampCam();return;
  }
@@ -1472,7 +1476,9 @@ canvas.addEventListener('pointermove',e=>{
 });
 function endPtr(e){
  ptrs.delete(e.pointerId);
- if(pinch){if(ptrs.size<2)pinch=null;if(ptrs.size===0)drag=null;return}
+ if(pinch){
+  if(ptrs.size<2){pinch=null;const r=[...ptrs.values()][0];drag=r?{sx:r.x,sy:r.y,moved:true,cx:cam.x,cy:cam.y,mode:'hand'}:null}
+  if(ptrs.size===0)drag=null;lastPaint=null;return}
  if(drag&&!drag.moved){
   if(drag.mode==='hand'){const b=pickBuilding(e.clientX,e.clientY);sel=b;showInfo()}
   else if(drag.mode==='track'){const t=tileAt(e.clientX,e.clientY);trackTap(t.x,t.y)}
@@ -1481,6 +1487,7 @@ function endPtr(e){
 }
 canvas.addEventListener('pointerup',endPtr);
 canvas.addEventListener('pointercancel',endPtr);
+canvas.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))endPtr(e)});
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,cam.z*(e.deltaY<0?1.12:.89))},{passive:false});
 window.addEventListener('resize',()=>{resize();clampCam()});
 
@@ -1644,8 +1651,9 @@ function showMenu(view){
  }else if(view==='tips'){
   h='<h2>📖 Tips & Tricks</h2>'+TIPS.map(s=>'<h4>'+s[0]+'</h4><ul>'+s[1].map(t=>'<li>'+t+'</li>').join('')+'</ul>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
  }
- box.innerHTML=h;box.scrollTop=0;
+ box.innerHTML='<button id="menuX" data-a="resume" aria-label="Close">✕</button>'+h;box.scrollTop=0;
 }
+$('menu').addEventListener('click',e=>{if(e.target.id==='menu'&&S&&!$('menuBox').querySelector('[data-a=start]')){menuOpen=false;$('menu').style.display='none';save()}});
 $('menuBox').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='resume'){menuOpen=false;$('menu').style.display='none';save()}
