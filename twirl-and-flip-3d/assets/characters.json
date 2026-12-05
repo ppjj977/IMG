@@ -1,0 +1,14 @@
+{
+  "characters": [
+    {
+      "id": "michelle",
+      "name": "Michelle",
+      "file": "character",
+      "cost": 0,
+      "placeholderClip": "SambaDance",
+      "regions": {
+        "outfit": { "mask": { "h": [40, 70], "s": 0.35 } }
+      }
+    }
+  ]
+}

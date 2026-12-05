@@ -1,0 +1,15 @@
+{
+  "idle":   { "file": "idle" },
+  "finale": { "file": "finale" },
+  "moves": [
+    { "id": "starjump",  "name": "Star Jump",    "emoji": "⭐", "kind": "Gym",   "cost": 0,   "file": "starjump",  "beats": 4, "hit": 0.5 },
+    { "id": "cartwheel", "name": "Cartwheel",    "emoji": "🎡", "kind": "Gym",   "cost": 0,   "file": "cartwheel", "beats": 4, "hit": 0.5 },
+    { "id": "pirouette", "name": "Twirl",        "emoji": "💃", "kind": "Dance", "cost": 0,   "file": "twirl",     "beats": 4, "hit": 0.5 },
+    { "id": "disco",     "name": "Hip Hop",      "emoji": "🕺", "kind": "Dance", "cost": 0,   "file": "hiphop",    "beats": 4, "hit": 0.5 },
+    { "id": "splitleap", "name": "Split Leap",   "emoji": "🦋", "kind": "Gym",   "cost": 40,  "file": "leap",      "beats": 4, "hit": 0.5 },
+    { "id": "balance",   "name": "Balance Pose", "emoji": "🧘", "kind": "Gym",   "cost": 60,  "file": "balance",   "beats": 4, "hit": 0.5 },
+    { "id": "wave",      "name": "Wave Dance",   "emoji": "🌊", "kind": "Dance", "cost": 80,  "file": "wave",      "beats": 4, "hit": 0.5 },
+    { "id": "tuck",      "name": "Back Flip",    "emoji": "🌀", "kind": "Gym",   "cost": 120, "file": "flip",      "beats": 4, "hit": 0.5 },
+    { "id": "handstand", "name": "Handstand",    "emoji": "🙃", "kind": "Gym",   "cost": 150, "file": "handstand", "beats": 4, "hit": 0.5 }
+  ]
+}
