@@ -34,7 +34,11 @@ button:disabled{opacity:.4}
 #confirm,#cbp{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));display:none;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;font-size:13px;z-index:5}
 #confirm button.ok{background:linear-gradient(180deg,#3ccf62,#238c43)}
 #confirm button.no{background:linear-gradient(180deg,#e0503f,#a82d20)}
-#cbp{flex-wrap:wrap;justify-content:center;max-width:94vw}
+#cbp{flex-direction:column;align-items:stretch;gap:5px;max-width:min(430px,94vw)}
+#cbp .cbrow{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+#cbp button{padding:5px 8px;font-size:12px}
+#cbHint{font-size:11px;opacity:.9;text-align:center;line-height:1.3}
+#cbp #cbT{text-align:center;font-weight:600}
 #cbp button.on{background:linear-gradient(180deg,#ffd166,#f4a100);color:#222}
 #info{position:fixed;right:max(8px,env(safe-area-inset-right));top:48px;width:236px;border-radius:14px;padding:10px;display:none;font-size:13px;z-index:6;max-height:calc(100vh - 150px);overflow-y:auto}
 #info h3{margin:0 0 6px;font-size:15px;padding-right:34px}
@@ -72,6 +76,7 @@ button:disabled{opacity:.4}
 #zoom button{width:40px;height:40px;font-size:20px;padding:0;background:rgba(26,36,72,.78)}
 #rotFloat{display:none}
 @media (max-height:480px){
+#cbp{left:8px;transform:none;bottom:calc(86px + env(safe-area-inset-bottom));max-width:min(360px,56vw);padding:5px 7px;gap:3px}#cbp button{padding:3px 6px;font-size:11px}#cbHint{font-size:10px}
 #top{font-size:12px;padding-top:2px;padding-bottom:2px}.pill{padding:2px 7px}
 .card{min-width:66px;padding:2px 5px;font-size:10px;border-radius:9px}.card .ic{font-size:21px;line-height:23px}
 #items{padding:3px 8px;gap:5px}#tabs{padding-bottom:3px}#tabs button{font-size:12px;padding:3px 9px}
@@ -106,8 +111,10 @@ button:disabled{opacity:.4}
 <div id="confirm" class="glass"><span id="cfT"></span><button id="cfRot">⟳ Rotate</button><button class="ok" id="cfOk">✔ Build</button><button class="no" id="cfNo">✖</button></div>
 <div id="cbp" class="glass">
   <span id="cbT"></span>
-  <button id="dz1">▲ Climb</button><button id="dz0">━ Level</button><button id="dz-1">▼ Drop</button>
-  <button id="cbUndo">↩ Undo</button><button id="cbCancel">✖ Cancel</button>
+  <div class="cbrow"><button id="dz2">⤴ Steep up</button><button id="dz1">▲ Climb</button><button id="dz0">━ Level</button><button id="dz-1">▼ Drop</button><button id="dz-2">⤵ Steep drop</button></div>
+  <div class="cbrow"><button id="elLoop">🔄 Loop</button><button id="elCork">🌀 Corkscrew</button><button id="elBarrel">🔁 Barrel roll</button></div>
+  <div class="cbrow"><button id="cbUndo">↩ Undo</button><button id="cbCancel">✖ Cancel</button></div>
+  <div id="cbHint"></div>
 </div>
 <div id="zoom"><button id="rotFloat">⟳</button><button id="zin">+</button><button id="zout">-</button></div>
 <div id="bar"><div id="items"></div><div id="tabs"></div></div>
@@ -302,7 +309,7 @@ function placeAt(id,x,y){
   if(CB){toast('Finish or cancel the coaster you are building','bad');return false}
   if(!spend(def.cost))return false;
   const b=addB('coaster',x,y,{draft:true,pieces:[],cost:def.cost,dur:20,cap:12,price:5,exc:0,int:0,acc:[[x,y]]});
-  CB={draft:b,dz:0};
+  CB={draft:b,dz:0,el:null};
   tool='coaster_track';tab='coaster';panel='cat';gh=null;updateCB();buildTabs();buildItems();showConfirm();
   toast('Tap an adjacent tile to start laying track','good');
   return true;
@@ -326,7 +333,9 @@ function rotateB(b){
 
 /* ---------- coaster builder ---------- */
 function pieceCost(z){return 40+10*z}
+const EL={loop:{name:'Loop',cost:220,need:2,btn:'elLoop'},cork:{name:'Corkscrew',cost:180,need:1,btn:'elCork'},barrel:{name:'Barrel roll',cost:150,need:1,btn:'elBarrel'}};
 function cbHead(){const b=CB.draft,n=b.pieces.length;return n?b.pieces[n-1]:{x:b.x,y:b.y,z:0}}
+function cbSpeed(){const b=CB.draft;let m=0;for(const p of b.pieces)m=Math.max(m,p.z);return m-cbHead().z}
 function trackTap(x,y){
  if(!CB||!inb(x,y))return;
  const b=CB.draft,h=cbHead();
@@ -338,9 +347,15 @@ function trackTap(x,y){
  }
  const i=idx(x,y);
  if(S.ground[i]!==0||S.occ[i]){toast('That tile is blocked','bad');return}
- const z=clamp(h.z+CB.dz,0,8),c=pieceCost(z);
+ let z,type=null,c;
+ if(CB.el){
+  const e=EL[CB.el];
+  if(cbSpeed()<e.need){toast('The train needs more speed! Build a hill and drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
+  z=h.z;type=CB.el;c=pieceCost(z)+e.cost;
+ }else{z=clamp(h.z+CB.dz,0,10);c=pieceCost(z)+(Math.abs(CB.dz)===2?20:0)}
  if(!spend(c))return;
- b.pieces.push({x,y,z,c});b.tiles.push([x,y]);S.occ[i]=b;b.cost+=c;S.ver++;
+ b.pieces.push({x,y,z,c,t:type});b.tiles.push([x,y]);S.occ[i]=b;b.cost+=c;S.ver++;
+ if(type){toast('🎢 '+EL[type].name+' added!','good');CB.el=null;CB.dz=0}
  updateCB();
 }
 function cbUndo(){
@@ -353,26 +368,30 @@ function cbCancel(){
 function finishCoaster(){
  const b=CB.draft,P=b.pieces,zs=[0,...P.map(p=>p.z),0];
  let drops=0,turns=0,maxz=0;
- for(let i=0;i<zs.length-1;i++){if(zs[i+1]<zs[i])drops++;maxz=Math.max(maxz,zs[i]);}
+ for(let i=0;i<zs.length-1;i++){if(zs[i+1]<zs[i])drops+=(zs[i]-zs[i+1]>=2?1.6:1);maxz=Math.max(maxz,zs[i]);}
  const pts=[{x:b.x,y:b.y},...P,{x:b.x,y:b.y}];
  for(let i=1;i<pts.length-1;i++){const a=pts[i].x-pts[i-1].x,c=pts[i].y-pts[i-1].y,d=pts[i+1].x-pts[i].x,e=pts[i+1].y-pts[i].y;if(a!==d||c!==e)turns++;}
+ const nL=P.filter(p=>p.t==='loop').length,nC=P.filter(p=>p.t==='cork').length,nB=P.filter(p=>p.t==='barrel').length;
+ const variety=(nL>0)+(nC>0)+(nB>0);
  const L=P.length+1;
- b.exc=+clamp(1.5+L*0.11+drops*0.4+maxz*0.5+turns*0.12,1,10).toFixed(1);
- b.int=+clamp(0.6+maxz*0.55+drops*0.18+turns*0.1,0.5,10).toFixed(1);
- b.dur=clamp(Math.round(L*0.9),12,50);
+ b.exc=+clamp(1.5+L*0.11+drops*0.4+maxz*0.5+turns*0.12+nL*1.3+nC*1+nB*.9+(variety>=2?.5:0),1,10).toFixed(1);
+ b.int=+clamp(0.6+maxz*0.55+drops*0.18+turns*0.1+nL*.9+nC*.7+nB*.6,0.5,10).toFixed(1);
+ b.draft=false;b.state='idle';b.t=0;b._sk=null;
+ b.dur=clamp(Math.round(buildSamples(b).T*0.9),12,70);
  b.price=Math.round(b.exc*0.9+1.5);
- b.draft=false;b.state='idle';b.t=0;
  CB=null;tool=null;panel='hint';gh=null;sel=b;
  updateCB();buildTabs();buildItems();showConfirm();showInfo();S.ver++;
- toast('Coaster open! Excitement '+b.exc+', Intensity '+b.int,'good');confetti(b.x+.5,b.y+.5,30,70);
+ toast('Coaster open! Excitement '+b.exc+', Intensity '+b.int+(nL+nC+nB?'  ('+(nL+nC+nB)+' inversions)':''),'good');confetti(b.x+.5,b.y+.5,30,70);
 }
 function updateCB(){
  const p=$('cbp');
  if(!CB){p.style.display='none';return}
  p.style.display='flex';
- const b=CB.draft;
+ const b=CB.draft,h=cbHead(),sp=cbSpeed();
  $('cbT').textContent='Coaster: '+b.pieces.length+' pieces, $'+b.cost+(b.pieces.length>=7?'  (tap the station to finish)':'');
- for(const d of [1,0,-1])$('dz'+d).classList.toggle('on',CB.dz===d);
+ for(const d of [2,1,0,-1,-2])$('dz'+d).classList.toggle('on',!CB.el&&CB.dz===d);
+ for(const k in EL){const e=EL[k],btn=$(e.btn);btn.classList.toggle('on',CB.el===k);btn.textContent=({loop:'🔄 Loop',cork:'🌀 Corkscrew',barrel:'🔁 Barrel roll'})[k]+' $'+e.cost;btn.style.opacity=sp>=e.need?1:.55}
+ $('cbHint').textContent=CB.el?'Now tap a glowing tile to place the '+EL[CB.el].name.toLowerCase()+'.':(sp>=1?'Speed: '+sp+' levels of drop. Loops need 2, corkscrews and rolls need 1.':'Inversions need speed: climb with ▲ then drop with ▼ first.');
 }
 
 /* ---------- guests ---------- */
@@ -683,6 +702,9 @@ const TIPS=[
   'Roller coaster: place a Station, then tap the glowing blue tiles to add track. Tap the station again to close the loop.',
   'Use ▲ Climb to build a big hill, then ▼ Drop to come down fast. Drops make a coaster exciting.',
   'The track must come back to the ground before it joins the station.',
+  'Inversions! Press 🔄 Loop, 🌀 Corkscrew or 🔁 Barrel roll in the coaster panel, then tap a glowing tile. They make a coaster much more exciting.',
+  'Inversions need speed. Build a hill with ▲ then a big ▼ drop first. Loops need a drop of 2 levels, corkscrews and barrel rolls need 1.',
+  'Use ⤴ Steep up and ⤵ Steep drop for extra tall hills and scary drops. Too much intensity scares some guests away.',
   'Taller coasters with more drops are more exciting, but also more intense. Check both numbers.',
   'Rides break down sometimes 🔧. Tap the ride and press Repair to fix it quickly, or wait for the mechanic.',
   'Excitement makes guests happy and raises how much they will pay for the park.']],
@@ -1026,40 +1048,76 @@ function drawStation(b,x,y){
  poly([P(x-.1,y-.1,27),P(x+1.1,y-.1,27),P(x+1.1,y+1.1,27),P(x-.1,y+1.1,27)],b.draft?'#4dabf7':'#e63946','rgba(0,0,0,.3)');
  emoji('🎢',P(x+.5,y+.5,40),17);
 }
-function coasterPts(b){const a=[[b.x+.5,b.y+.5,0]];for(const p of b.pieces)a.push([p.x+.5,p.y+.5,p.z*ZS]);return a}
+function buildSamples(b){
+ const last=b.pieces.length?b.pieces[b.pieces.length-1].t||'':'';
+ const key=b.pieces.length+':'+last+':'+b.draft;
+ if(b._sk===key&&b._sm)return b._sm;
+ const sm=[{x:b.x+.5,y:b.y+.5,z:0,roll:0,sup:false}];
+ let px=b.x,py=b.y;
+ for(const p of b.pieces){
+  const cx=p.x+.5,cy=p.y+.5,z=p.z*ZS,dx=p.x-px,dy=p.y-py,nx=-dy,ny=dx;
+  if(p.t==='loop'){
+   for(let k=0;k<=28;k++){const u=k/28,f=u*6.2832,fw=.55*Math.sin(f),lat=.22*Math.sin(Math.PI*u);
+    sm.push({x:cx+dx*fw+nx*lat,y:cy+dy*fw+ny*lat,z:z+30*(1-Math.cos(f)),roll:0,nx,ny,fix:true,sup:k===0})}
+  }else if(p.t==='cork'){
+   for(let k=0;k<=20;k++){const u=k/20,f=u*6.2832,al=u-.5,lat=.3*Math.sin(f);
+    sm.push({x:cx+dx*al+nx*lat,y:cy+dy*al+ny*lat,z:z+14*(1-Math.cos(f)),roll:f,nx,ny,fix:true,sup:k===10})}
+  }else if(p.t==='barrel'){
+   for(let k=0;k<=16;k++){const u=k/16,f=u*6.2832,al=u-.5;
+    sm.push({x:cx+dx*al,y:cy+dy*al,z:z+6,roll:f,nx,ny,fix:true,rho:.14,sup:k===8})}
+  }else sm.push({x:cx,y:cy,z,roll:0,sup:true});
+  px=p.x;py=p.y;
+ }
+ const n=sm.length;
+ for(let i=0;i<n;i++){const s=sm[i];if(s.fix)continue;
+  const a=sm[(i-1+n)%n],c=sm[(i+1)%n];const tx=c.x-a.x,ty=c.y-a.y,l=Math.hypot(tx,ty)||1;s.nx=-ty/l;s.ny=tx/l}
+ const M=(a,c)=>Math.hypot(c.x-a.x,c.y-a.y,(c.z-a.z)/ZS*.5);
+ let T=0;sm[0].s=0;
+ for(let i=1;i<n;i++){T+=M(sm[i-1],sm[i]);sm[i].s=T}
+ const closing=!b.draft&&n>1;
+ sm.T=T+(closing?M(sm[n-1],sm[0]):0);
+ b._sk=key;b._sm=sm;return sm;
+}
+function samplePos(sm,u){
+ const n=sm.length,T=sm.T;u=((u%T)+T)%T;
+ let i=0;while(i<n-1&&sm[i+1].s<=u)i++;
+ const a=sm[i],c=sm[(i+1)%n],end=i<n-1?sm[i+1].s:T,len=(end-a.s)||1,f=(u-a.s)/len;
+ return [a.x+(c.x-a.x)*f,a.y+(c.y-a.y)*f,a.z+(c.z-a.z)*f];
+}
+function rails(s){
+ const rho=s.rho||.07,cr=Math.cos(s.roll),sr=Math.sin(s.roll),ox=s.nx*rho*cr,oy=s.ny*rho*cr,oz=(s.rho?6:3.2)*sr;
+ return [P(s.x+ox,s.y+oy,s.z+2+oz),P(s.x-ox,s.y-oy,s.z+2-oz)];
+}
 function queueCoaster(b,items,t){
- const pts=coasterPts(b),n=pts.length,draft=b.draft;
- const dep=p=>p[0]+p[1];
+ const sm=buildSamples(b),n=sm.length,draft=b.draft;
+ const dep=p=>p.x+p.y;
  const colA=draft?'#1c5fb8':'#5b1a1a',colB=draft?'#339af0':'#d62828',colC=draft?'#a5d8ff':'#ff9a9a';
  for(let i=0;i<n;i++){
-  const a=pts[i];
-  if(a[2]>0&&i>0)items.push([dep(a)+.01,()=>{const g0=P(a[0],a[1],0),g1=P(a[0],a[1],a[2]);line([g0[0]-1.5,g0[1]],[g1[0]-1.5,g1[1]],'#6c757d',1.6);line([g0[0]+1.5,g0[1]],[g1[0]+1.5,g1[1]],'#adb5bd',1.6);for(let z=ZS*2;z<a[2];z+=ZS*2){const q=P(a[0],a[1],z);line([q[0]-1.5,q[1]],[q[0]+1.5,q[1]],'#868e96',1)}}]);
-  if(!draft||i<n-1){
-   const c=pts[(i+1)%n];
-   items.push([Math.max(dep(a),dep(c))+.02,()=>{
-    const A=P(a[0],a[1],a[2]+2),C=P(c[0],c[1],c[2]+2);
-    const G0=P(a[0],a[1],0),G1=P(c[0],c[1],0);
-    if(a[2]>0||c[2]>0)line([G0[0]+4,G0[1]+2],[G1[0]+4,G1[1]+2],'rgba(10,30,15,.2)',5);
-    const dx=C[0]-A[0],dy=C[1]-A[1],ln=Math.hypot(dx,dy)||1,nx=-dy/ln*3.4,ny=dx/ln*3.4;
-    ctx.lineCap='round';
-    line([A[0],A[1]+3],[C[0],C[1]+3],colA,4.5);
-    ctx.lineCap='butt';
-    for(let k=0;k<5;k++){const u=(k+.5)/5,px=A[0]+dx*u,py=A[1]+dy*u+2;line([px-nx*.9,py-ny*.9],[px+nx*.9,py+ny*.9],colA,1.8)}
-    ctx.lineCap='round';
-    line([A[0]+nx*.62,A[1]+ny*.62],[C[0]+nx*.62,C[1]+ny*.62],colB,2.3);
-    line([A[0]-nx*.62,A[1]-ny*.62],[C[0]-nx*.62,C[1]-ny*.62],colB,2.3);
-    line([A[0]+nx*.62,A[1]+ny*.62-.8],[C[0]+nx*.62,C[1]+ny*.62-.8],colC,.8);
-    if(c[2]>a[2]){ctx.setLineDash([2,3]);line([A[0],A[1]+1],[C[0],C[1]+1],'#ffe08a',1.4);ctx.setLineDash([])}
-    ctx.lineCap='butt';}]);
-  }
+  const a=sm[i];
+  if(a.sup&&a.z>0&&i>0)items.push([dep(a)+.01,()=>{const g0=P(a.x,a.y,0),g1=P(a.x,a.y,a.z);line([g0[0]-1.5,g0[1]],[g1[0]-1.5,g1[1]],'#6c757d',1.6);line([g0[0]+1.5,g0[1]],[g1[0]+1.5,g1[1]],'#adb5bd',1.6);for(let z=ZS*2;z<a.z;z+=ZS*2){const q=P(a.x,a.y,z);line([q[0]-1.5,q[1]],[q[0]+1.5,q[1]],'#868e96',1)}}]);
+  if(draft&&i>=n-1)continue;
+  const c=sm[(i+1)%n];
+  items.push([Math.max(dep(a),dep(c))+.02,()=>{
+   const A=P(a.x,a.y,a.z+2),C=P(c.x,c.y,c.z+2);
+   if(a.z>0||c.z>0){const G0=P(a.x,a.y,0),G1=P(c.x,c.y,0);line([G0[0]+4,G0[1]+2],[G1[0]+4,G1[1]+2],'rgba(10,30,15,.2)',5)}
+   ctx.lineCap='round';
+   line([A[0],A[1]+3],[C[0],C[1]+3],colA,4.5);
+   const ra=rails(a),rc=rails(c);
+   const len=Math.hypot(C[0]-A[0],C[1]-A[1]),nt=Math.max(1,Math.round(len/9));
+   ctx.lineCap='butt';
+   for(let k=0;k<nt;k++){const u=(k+.5)/nt;line([ra[0][0]+(rc[0][0]-ra[0][0])*u,ra[0][1]+(rc[0][1]-ra[0][1])*u],[ra[1][0]+(rc[1][0]-ra[1][0])*u,ra[1][1]+(rc[1][1]-ra[1][1])*u],colA,1.7)}
+   ctx.lineCap='round';
+   line(ra[0],rc[0],colB,2.3);line(ra[1],rc[1],colB,2.3);
+   line([ra[0][0],ra[0][1]-.8],[rc[0][0],rc[0][1]-.8],colC,.8);
+   if(c.z>a.z+.5&&!a.fix){ctx.setLineDash([2,3]);line([A[0],A[1]+1],[C[0],C[1]+1],'#ffe08a',1.4);ctx.setLineDash([])}
+   ctx.lineCap='butt';}]);
  }
- if(draft){const h=pts[n-1];items.push([dep(h)+.5,()=>{const p=P(h[0],h[1],h[2]+2);ctx.strokeStyle='#ffd43b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p[0],p[1]-3,8+Math.sin(t*6)*1.5,0,6.2832);ctx.stroke()}]);return}
- const L=n,nc=4,sp=.9,Dd=L+sp*(nc-1),f=b.state==='running'?b.t/b.dur:0;
+ if(draft){const h=sm[n-1];items.push([dep(h)+.5,()=>{const p=P(h.x,h.y,h.z+2);ctx.strokeStyle='#ffd43b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p[0],p[1]-3,8+Math.sin(t*6)*1.5,0,6.2832);ctx.stroke()}]);return}
+ const T=sm.T,nc=4,sp=.9,Dd=T+sp*(nc-1),f=b.state==='running'?b.t/b.dur:0;
  for(let k=0;k<nc;k++){
-  let u=b.state==='running'?clamp(Dd*f-k*sp,0,L):(L-k*.25+L)%L;
-  const i=Math.floor(u)%n,fr=u-Math.floor(u),a=pts[i],c=pts[(i+1)%n];
-  const p=[a[0]+(c[0]-a[0])*fr,a[1]+(c[1]-a[1])*fr,a[2]+(c[2]-a[2])*fr];
-  items.push([dep(p)+.1,()=>{
+  const u=b.state==='running'?clamp(Dd*f-k*sp,0,T):(T-k*.25+T)%T;
+  const p=samplePos(sm,u);
+  items.push([p[0]+p[1]+.1,()=>{
    const q=P(p[0],p[1],p[2]+2);
    const cc=['#ffd43b','#ff6b6b','#4dabf7','#69db7c'][k];
    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(q[0],q[1]+1,7,2.5,0,0,6.2832);ctx.fill();
@@ -1276,8 +1334,8 @@ function tileAt(sx,sy,dz){
 }
 function pickBuilding(sx,sy){
  const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;
- for(const b of S.blds)if(b.type==='coaster'&&b.pieces){
-  for(const p of b.pieces){const q=P(p.x+.5,p.y+.5,p.z*ZS+2);if(p.z>0&&Math.hypot(q[0]-wx,q[1]-wy)<14)return b}
+ for(const b of S.blds)if(b.type==='coaster'&&b.pieces&&b.pieces.length){
+  for(const q0 of buildSamples(b)){if(q0.z<=0)continue;const q=P(q0.x,q0.y,q0.z+2);if(Math.hypot(q[0]-wx,q[1]-wy)<12)return b}
  }
  for(const dz of [0,26,56,80]){
   const t=tileAt(sx,sy,dz);if(!inb(t.x,t.y))continue;
@@ -1408,7 +1466,8 @@ function doRotateTool(){curRot=(curRot+1)%4;showConfirm();toast('Rotated '+(curR
 $('cfOk').onclick=()=>{if(tool&&gh){placeAt(tool,gh.x,gh.y);showConfirm();buildItems();}};
 $('cfNo').onclick=()=>{gh=null;showConfirm()};
 $('cfRot').onclick=doRotateTool;$('rotFloat').onclick=doRotateTool;
-for(const d of [1,0,-1])$('dz'+d).onclick=()=>{if(CB){CB.dz=d;updateCB()}};
+for(const d of [2,1,0,-1,-2])$('dz'+d).onclick=()=>{if(CB){CB.dz=d;CB.el=null;updateCB()}};
+for(const k in EL)$(EL[k].btn).onclick=()=>{if(CB){CB.el=CB.el===k?null:k;updateCB()}};
 $('cbUndo').onclick=cbUndo;$('cbCancel').onclick=cbCancel;
 const setEntry=v=>{S.entry=clamp(v,0,99);hud();refreshInfo()};
 $('ep-').onclick=()=>setEntry(S.entry-1);$('ep+').onclick=()=>setEntry(S.entry+1);
@@ -1456,6 +1515,7 @@ function refreshInfo(){
   $('inP').textContent='$'+E;
  }else if(b.kind==='ride'){
   const val=b.exc*1.8+1;
+  if(b.type==='coaster'&&b.pieces){const c=k=>b.pieces.filter(p=>p.t===k).length;if(c('loop')+c('cork')+c('barrel'))h+='Inversions: '+c('loop')+' loop, '+c('cork')+' corkscrew, '+c('barrel')+' roll<br>'}
   h+='Excitement <b>'+b.exc+'</b><br>Intensity <b>'+b.int+'</b><br>Capacity '+b.cap+', ride time '+b.dur+'s<br>Riders now: '+b.riders.length+'<br>Runs: '+b.runs+'<br>Earned: <b>'+fmt(b.income)+'</b><br>';
   h+=b.price>val*1.35?'<span class="warn">Price too high, guests will refuse.</span><br>':'Fair price up to about $'+Math.floor(val*1.35)+'.<br>';
   if(b.broken)h+='<span class="warn">🔧 Broken down! Mechanic arrives in '+Math.ceil(b.bt)+'s.</span><br>';
