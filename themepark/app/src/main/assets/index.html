@@ -266,6 +266,13 @@ function canPlace(def,x,y,rot,ign){
   const o=S.occ[i];if(o&&o!==ign)return false;}
  return true;
 }
+const needsPath=def=>def.kind==='ride'||def.kind==='shop'||def.kind==='toilet'||def.kind==='station';
+function pathAdjacent(def,x,y,rot){
+ const [w,h]=dims(def,rot||0);
+ for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++)for(const d of DIRS){const nx=x+dx+d[0],ny=y+dy+d[1];if(inb(nx,ny)&&S.ground[idx(nx,ny)]===1)return true}
+ return false;
+}
+function canBuild(def,x,y,rot,ign){return canPlace(def,x,y,rot,ign)&&(!needsPath(def)||pathAdjacent(def,x,y,rot))}
 function doPaint(id,x,y){
  if(!inb(x,y))return;
  const i=idx(x,y);
@@ -290,6 +297,7 @@ function doPaint(id,x,y){
 function placeAt(id,x,y){
  const def=DEFS[id],rot=def.sym?0:curRot;
  if(!canPlace(def,x,y,rot)){toast('Cannot build here','bad');return false}
+ if(needsPath(def)&&!pathAdjacent(def,x,y,rot)){toast('Build a path first: this must touch a path so guests can reach it','bad');return false}
  if(id==='station'){
   if(CB){toast('Finish or cancel the coaster you are building','bad');return false}
   if(!spend(def.cost))return false;
@@ -307,13 +315,13 @@ function rotateB(b){
  const nr=(b.rot+1)%4,[nw,nh]=dims(b.def,nr),cx=b.x+b.w/2,cy=b.y+b.h/2;
  const cands=[[Math.round(cx-nw/2),Math.round(cy-nh/2)],[b.x,b.y],[b.x+b.w-nw,b.y+b.h-nh],[b.x+b.w-nw,b.y],[b.x,b.y+b.h-nh]];
  for(const [nx,ny] of cands){
-  if(canPlace(b.def,nx,ny,nr,b)){
+  if(canBuild(b.def,nx,ny,nr,b)){
    b.tiles.forEach(([x,y])=>{if(S.occ[idx(x,y)]===b)S.occ[idx(x,y)]=null});
    b.rot=nr;b.x=nx;b.y=ny;b.w=nw;b.h=nh;setTiles(b);
    b.tiles.forEach(([x,y])=>S.occ[idx(x,y)]=b);S.ver++;return true;
   }
  }
- toast('No room to rotate here','bad');return false;
+ toast('No room to rotate here (it must still touch a path)','bad');return false;
 }
 
 /* ---------- coaster builder ---------- */
@@ -1174,7 +1182,7 @@ function render(t){
  }
  const gdef=tool&&DEFS[tool];
  if(gdef&&gdef.mode==='place'&&gh){
-  const rot=gdef.sym?0:curRot,[gw,gh2]=dims(gdef,rot),ok=canPlace(gdef,gh.x,gh.y,rot);
+  const rot=gdef.sym?0:curRot,[gw,gh2]=dims(gdef,rot),ok=canBuild(gdef,gh.x,gh.y,rot);
   for(let dx=0;dx<gw;dx++)for(let dy=0;dy<gh2;dy++)tileDia(gh.x+dx,gh.y+dy,ok?'rgba(60,255,100,.45)':'rgba(255,60,60,.5)',0);
  }
  if(CB&&tool==='coaster_track'){
@@ -1389,7 +1397,9 @@ function showConfirm(){
  const c=$('confirm'),d=tool&&DEFS[tool];
  if(d&&d.mode==='place'&&gh){
   const rot=d.sym?0:curRot;c.style.display='flex';$('cfT').textContent=d.name+' '+fmt(d.cost);
-  $('cfOk').disabled=!canPlace(d,gh.x,gh.y,rot)||S.money<d.cost;
+  const okp=canPlace(d,gh.x,gh.y,rot),okc=!needsPath(d)||pathAdjacent(d,gh.x,gh.y,rot);
+  $('cfT').textContent=d.name+' '+fmt(d.cost)+(okp&&!okc?'  ⚠️ must touch a path':'');
+  $('cfOk').disabled=!okp||!okc||S.money<d.cost;
   $('cfRot').style.display=d.sym?'none':'inline-block';
  }else c.style.display='none';
  $('rotFloat').style.display=(d&&d.mode==='paint'&&!d.sym&&d.kind!=='path')?'block':'none';
