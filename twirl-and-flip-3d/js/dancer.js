@@ -1,13 +1,21 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {BVHLoader} from 'three/addons/loaders/BVHLoader.js';
 
 const HEIGHT=1.62; // metres, every character is scaled to this
 
 /* Load a model or animation file (.glb/.gltf/.fbx) from a url or an ArrayBuffer. */
 export async function loadModel(src){
   const ext=(src.ext||String(src.url).split('?')[0].split('.').pop()).toLowerCase();
+  if(ext==='bvh'){ // motion-capture file: a bare skeleton plus one animation
+    const text=src.buffer?new TextDecoder().decode(src.buffer):await (await fetch(src.url)).text();
+    const {skeleton,clip}=new BVHLoader().parse(text);
+    const group=new THREE.Group();group.add(skeleton.bones[0]);
+    const helper=new THREE.SkeletonHelper(skeleton.bones[0]);helper.skeleton=skeleton;
+    group.userData.mixerRoot=helper;group.userData.bvh=true;group.animations=[clip];
+    return group;
+  }
   if(ext==='fbx'){
     const l=new FBXLoader();
     return src.buffer?l.parse(src.buffer,''):await l.loadAsync(src.url);
@@ -203,21 +211,30 @@ export class Dancer{
     const key=n=>n.replace(/^mixamorig\d*/,'');
     source.updateMatrixWorld(true);
     const sb={};source.traverse(o=>{if(o.isBone)sb[key(o.name)]=o;});
+    const isBvh=!!source.userData.bvh;
+    if(isBvh&&sb.LowerBack){ // CMU/cgspeed names: 3 spine joints are LowerBack, Spine, Spine1
+      sb.Spine2=sb.Spine1;sb.Spine1=sb.Spine;sb.Spine=sb.LowerBack;
+    }
     if(!sb.Hips)throw new Error('animation file has no Hips bone (needs a Mixamo-style skeleton)');
     const q=new THREE.Quaternion(),v=new THREE.Vector3(),sv=new THREE.Vector3();
     const wq=o=>{o.matrixWorld.decompose(v,q,sv);return q.clone();};
+    const mixer=new THREE.AnimationMixer(source.userData.mixerRoot||source),act=mixer.clipAction(clip);act.play();
+    // BVH files from cgspeed start with a T-pose frame: use that as the rest pose and skip it in the animation
+    const frameDt=isBvh?clip.tracks[0].times[1]:0;
+    if(isBvh)mixer.setTime(0);
+    source.updateMatrixWorld(true);
     const srcRestQ={};for(const k in sb)srcRestQ[k]=wq(sb[k]);
     const srcRestPos=sb.Hips.getWorldPosition(new THREE.Vector3());
     this.initRest();
     const sY=this.hipsRestWorld.y/Math.max(1e-6,srcRestPos.y);
     const travel=opts.travel??0;
-    const mixer=new THREE.AnimationMixer(source),act=mixer.clipAction(clip);act.play();
-    const fps=30,N=Math.max(2,Math.round(clip.duration*fps)+1),times=new Float32Array(N);
+    const span=clip.duration-frameDt;
+    const fps=30,N=Math.max(2,Math.round(span*fps)+1),times=new Float32Array(N);
     const qv=new Map(),pos=new Float32Array(N*3);
     for(const b of this.order)qv.set(b,new Float32Array(N*4));
     const tw=new Map(),tmp=new THREE.Quaternion(),inv=new THREE.Quaternion(),pw=new THREE.Vector3();
     for(let f=0;f<N;f++){
-      const t=Math.min(clip.duration-1e-4,f/fps);times[f]=f/fps;
+      const t=Math.min(clip.duration-1e-4,frameDt+f/fps);times[f]=f/fps;
       mixer.setTime(t);source.updateMatrixWorld(true);
       for(const b of this.order){
         const k=key(b.name),s=sb[k];
@@ -239,7 +256,7 @@ export class Dancer{
     const tracks=[];
     for(const b of this.order)tracks.push(new THREE.QuaternionKeyframeTrack(b.name+'.quaternion',times,qv.get(b)));
     tracks.push(new THREE.VectorKeyframeTrack(this.hips.name+'.position',times,pos));
-    const rc=new THREE.AnimationClip(id,clip.duration,tracks);
+    const rc=new THREE.AnimationClip(id,span,tracks);
     this.clips[id]=rc;
     const a=this.actions[id]=this.mixer.clipAction(rc);
     a.setLoop(THREE.LoopRepeat,Infinity);a.play();a.timeScale=0;a.weight=0;a.time=0;

@@ -8,6 +8,7 @@ This version uses a real rigged 3D character and real animations, rendered with 
 Included and working now:
 - The game, the 3D stages (gym, disco, beam, garden), music, scoring, coins and unlocks.
 - A sample character (Michelle, from the three.js examples, made with Mixamo).
+- **Real motion-capture dancing and gymnastics** for all nine moves (clips in `assets/anims/`, `.bvh` files from the CMU motion capture library), retargeted onto the character. You can also drop in `.bvh`, `.fbx` or `.glb` files in Setup. If a clip is missing, the move falls back to a **built-in animation**:
 - **Built-in animations for every move** (jumps, cartwheel, twirl, hip hop, split leap, balance, wave, back flip, handstand, idle and finish pose). They are keyframed poses driven straight onto the skeleton, so the moves are real and work out of the box, but the movement is simple and stiff compared with motion capture. See `js/moves3d.js` to tweak them.
 
 You add (free, about 20 minutes) for lifelike movement:
@@ -94,3 +95,5 @@ npx cap open android   # then Build, Build APK in Android Studio
 - three.js (MIT), included in `vendor/`.
 - The sample character `assets/character.glb` is from the three.js examples (made with Mixamo).
 - Mixamo characters and animations are free to use in projects under Adobe's Mixamo terms. Keep them for her own use and do not share the files on their own.
+
+Motion data: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. BVH conversion by Bruce Hahne (cgspeed), via the una-dinosauria/cmu-mocap repository. Clips used: 13_29, 49_07, 05_11, 60_01, 05_17, 49_18, 49_09, 88_01, 88_02.

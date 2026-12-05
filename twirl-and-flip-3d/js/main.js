@@ -59,7 +59,7 @@ async function charSource(def){
 }
 async function animSource(id,file){
   const rec=await idbGet('anim:'+id);if(rec)return{src:{buffer:rec.buffer,ext:rec.ext},kind:'import'};
-  for(const ext of['fbx','glb']){const url=`assets/anims/${file}.${ext}`;if(await exists(url))return{src:{url},kind:'file'};}
+  for(const ext of['fbx','glb','bvh']){const url=`assets/anims/${file}.${ext}`;if(await exists(url))return{src:{url},kind:'file'};}
   return null;
 }
 async function loadClip(id,entry){
@@ -312,7 +312,7 @@ function renderMe(){
 }
 function statusText(id){return animOK[id]==='import'?'✅ imported on this device':animOK[id]==='file'?'✅ from assets/anims':animOK[id]==='built-in'?'🙂 using the built-in animation':'⚠️ not available';}
 function renderSetup(){
-  const row=(id,name,hint)=>`<div class="file"><div class="t">${esc(name)}<small>${statusText(id)}${hint?' · '+hint:''}</small></div>${animOK[id]==='import'?`<button class="x" data-act="unimport" data-id="${id}" aria-label="Remove">✖</button>`:''}<label>Choose file<input type="file" accept=".fbx,.glb,.gltf" data-anim="${id}"></label></div>`;
+  const row=(id,name,hint)=>`<div class="file"><div class="t">${esc(name)}<small>${statusText(id)}${hint?' · '+hint:''}</small></div>${animOK[id]==='import'?`<button class="x" data-act="unimport" data-id="${id}" aria-label="Remove">✖</button>`:''}<label>Choose file<input type="file" accept=".fbx,.glb,.gltf,.bvh" data-anim="${id}"></label></div>`;
   const chars=CHARS.map(c=>`<div class="file"><div class="t">${esc(c.name)}<small>character file · FBX or GLB from Mixamo</small></div><label>Choose file<input type="file" accept=".fbx,.glb,.gltf" data-char="${c.id}"></label></div>`).join('');
   $('#tab-setup').innerHTML=`<div class="note">Grown-ups corner. Download characters and animations from Mixamo (see README) then add them here, or copy them into the assets folder.</div>
   <h3>Picture quality</h3><div class="row"><button class="chip ${S.quality==='high'?'sel':''}" data-act="quality" data-v="high">High</button><button class="chip ${S.quality==='lite'?'sel':''}" data-act="quality" data-v="lite">Lite (faster)</button></div>
@@ -343,7 +343,7 @@ $('#panel').addEventListener('click',async e=>{
 });
 $('#panel').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
-  const ext=f.name.split('.').pop().toLowerCase();if(!['fbx','glb','gltf'].includes(ext)){toast('Please choose an .fbx or .glb file');return;}
+  const ext=f.name.split('.').pop().toLowerCase();if(!['fbx','glb','gltf','bvh'].includes(ext)){toast('Please choose an .fbx, .glb or .bvh file');return;}
   const buffer=await f.arrayBuffer();
   if(e.target.dataset.anim){
     const id=e.target.dataset.anim;toast('Loading animation…');
