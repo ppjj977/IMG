@@ -63,7 +63,7 @@ button:disabled{opacity:.4}
 #goalBox b{color:#ffd166}
 #goalBar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:4px;overflow:hidden}
 #goalBar i{display:block;height:100%;background:linear-gradient(90deg,#3ccf62,#a6ea7a);width:0}
-#adv{position:fixed;left:max(8px,env(safe-area-inset-left));top:98px;max-width:300px;border-radius:12px;padding:7px 28px 7px 10px;font-size:12px;line-height:1.35;display:none;z-index:4}
+#adv{position:fixed;left:max(8px,env(safe-area-inset-left));top:136px;max-width:300px;border-radius:12px;padding:7px 28px 7px 10px;font-size:12px;line-height:1.35;display:none;z-index:4}
 #adv .x{position:absolute;right:4px;top:4px;padding:0 6px;font-size:12px}
 #menu{position:fixed;inset:0;background:rgba(10,15,35,.82);display:none;align-items:center;justify-content:center;z-index:20}
 #menu .box{background:#222c4f;border-radius:16px;padding:16px 20px;width:min(640px,94vw);max-height:92vh;overflow:auto;font-size:14px;line-height:1.45;touch-action:pan-y}
@@ -91,7 +91,7 @@ button:disabled{opacity:.4}
 #confirm,#cbp{bottom:calc(86px + env(safe-area-inset-bottom));padding:5px 8px}
 #zoom{bottom:calc(92px + env(safe-area-inset-bottom))}#zoom button{width:34px;height:34px}
 #info{top:34px;width:220px;font-size:12px;padding:8px}#toasts{top:36px}
-#goalBox{top:34px;font-size:11px;padding:4px 8px;max-width:260px}#adv{top:78px;font-size:11px;max-width:260px}
+#goalBox{top:34px;font-size:11px;padding:4px 8px;max-width:260px}#adv{top:112px;font-size:11px;max-width:260px}
 }
 </style>
 </head>
@@ -131,8 +131,8 @@ button:disabled{opacity:.4}
 <script>
 (()=>{
 'use strict';
-const N=40, DAY=80, ZS=14, MAXG=300;
-const ENTR={x:20,y:N-1};
+const N=70, N0=40, DAY=80, ZS=14, MAXG=500;
+const ENTR={x:N>>1,y:N-1};
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const $=id=>document.getElementById(id);
 const canvas=$('c');let ctx=canvas.getContext('2d',{alpha:false});const MAINCTX=ctx;
@@ -217,20 +217,21 @@ const dims=(def,rot)=>(rot&1)?[def.h,def.w]:[def.w,def.h];
 function baseWorld(){
  const g=new Uint8Array(N*N);
  const pond=(cx,cy,rx,ry)=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(x-cx)/rx,dy=(y-cy)/ry;if(dx*dx+dy*dy<=1)g[idx(x,y)]=2;}};
- pond(7,8,4,3);pond(32,10,3,4);pond(33,30,3,2.5);
+ pond(10,12,6,4.5);pond(56,16,5,6.5);pond(58,50,5,4);pond(24,40,4,3);pond(46,32,3,3.5);pond(12,52,4.5,3);pond(34,10,3,2.5);
  return g;
 }
+function newCh(){return [{t:0,sd:1,sv:0},{t:0,sd:1,sv:0}]}
 function blankState(diff){
  return {diff,money:DIFF[diff].money,day:1,dayT:0,entry:5,open:false,ground:baseWorld(),pst:new Uint8Array(N*N),occ:new Array(N*N).fill(null),blds:[],guests:[],nextId:1,rating:25,
-  ver:0,spawnT:2,floaters:[],ach:{},goal:0,fb:{},feed:[],fbNew:false,cnt:{toil:0,food:0,drink:0,atm:0,rides:0,sc:0},fair:3,connRides:0,excSum:0,avgHappy:50,
+  ver:0,spawnT:2,floaters:[],ach:{},goal:0,fb:{},feed:[],fbNew:false,cnt:{toil:0,food:0,drink:0,atm:0,rides:0,sc:0},ch:newCh(),fair:3,connRides:0,excSum:0,avgHappy:50,
   stats:{inc:0,out:0,dayInc:0,dayOut:0,total:0,peak:0,refunds:0,dayRefunds:0,dayTickets:0},reach:null,reachT:0};
 }
 function newGame(diff){
  S=blankState(diff);
  for(let y=N-1;y>=N-8;y--)S.ground[idx(ENTR.x,y)]=1;
- addB('office',21,N-3,{fixed:true});
+ addB('office',ENTR.x+1,N-3,{fixed:true});
  const r=mulberry(1234);
- for(let i=0;i<70;i++){const x=Math.floor(r()*N),y=Math.floor(r()*N);
+ for(let i=0;i<230;i++){const x=Math.floor(r()*N),y=Math.floor(r()*N);
   if(Math.abs(x-ENTR.x)<=3&&y>N-12)continue;
   if(S.ground[idx(x,y)]===0&&!S.occ[idx(x,y)])addB('tree',x,y,{tv:Math.floor(r()*4)});}
  CB=null;sel=null;gh=null;tool=null;panel='hint';curRot=0;
@@ -752,7 +753,28 @@ function goalAt(i){
   default:return {t:'Build '+(12+3*t)+' rides',n:12+3*t,v:()=>cntKind('ride'),r};
  }
 }
+const CHS=[
+ {k:'inc',ic:'💰',lab:n=>'Earn $'+n.toLocaleString('en-US'),val:()=>S.stats.inc,tiers:[2000,5000,10000,20000,40000,75000,125000,200000,300000],rw:n=>Math.round(n*.25),fm:n=>'$'+n.toLocaleString('en-US')},
+ {k:'guests',ic:'👥',lab:n=>'Welcome '+n.toLocaleString('en-US')+' guests',val:()=>S.stats.total,tiers:[25,60,120,250,500,900,1500],rw:n=>n*20,fm:n=>n.toLocaleString('en-US')}
+];
+const CHDAYS=3;
+function chTarget(c,t){const L=c.tiers;return t<L.length?L[t]:Math.round(L[L.length-1]*Math.pow(1.5,t-L.length+1)/(c.k==='inc'?1000:10))*(c.k==='inc'?1000:10)}
+function chState(i){const c=CHS[i],s=S.ch[i],tg=chTarget(c,s.t),gain=Math.max(0,c.val()-s.sv);return {c,s,tg,gain,left:Math.max(0,s.sd+CHDAYS-S.day)}}
+function checkChallenges(){
+ for(let i=0;i<CHS.length;i++){
+  const {c,s,tg,gain}=chState(i);
+  if(gain>=tg){
+   const r=c.rw(tg);S.money+=r;s.t++;s.sd=S.day;s.sv=c.val();
+   toast('⏱ Challenge complete: '+c.lab(tg)+' in '+CHDAYS+' days!  +$'+r,'good');
+   toast('👉 Next challenge: '+c.lab(chTarget(c,s.t))+' in '+CHDAYS+' days','good');
+   const q=tileAt(W/2,H/2);confetti(q.x,q.y,10,60);
+  }else if(S.day>=s.sd+CHDAYS){
+   toast('⏱ Time is up! Try again: '+c.lab(tg)+' in '+CHDAYS+' days','bad');s.sd=S.day;s.sv=c.val();
+  }
+ }
+}
 function checkGoals(){
+ checkChallenges();
  for(let n=0;n<4;n++){
   const g=goalAt(S.goal);if(g.v()<g.n)break;
   S.money+=g.r;S.goal++;
@@ -1329,27 +1351,40 @@ function drawOcean(t){
  ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
 }
 
-/* ---------- cached ground layer (keeps the per-frame work small, avoids GPU glitches) ---------- */
-const GSC=1.5,GOX=N*32+48,GOY=64,GW=Math.round((N*64+96)*GSC),GH=Math.round((N*32+110)*GSC);
-let GCV=null,GKEY='',GREF=null,GFAIL=false;
-function groundLayer(){
- if(GFAIL)return null;
- const key=S.ver+':'+VR;
- if(GCV&&GREF===S&&GKEY===key)return GCV;
+/* ---------- cached ground layer: a window texture around the screen, rebuilt when you pan or zoom far enough ---------- */
+const GCH={cv:null,k:1.8,z:1,wx0:0,wy0:0,ww:0,wh:0,key:'',ref:null,t:0,fail:false};
+let WL=null,WREF=null;
+function groundLayer(now){
+ const c=GCH;if(c.fail)return null;
+ const k=Math.min(1.8,Math.sqrt(2.2e7/Math.max(1,W*H*dpr*dpr)));if(k<1.35){c.fail=true;return null}
+ const key=S.ver+':'+VR+':'+dpr+':'+W+'x'+H;
+ let need=false,force=false;
+ if(!c.cv||c.ref!==S||c.key!==key){need=true;force=true}
+ else{
+  const x0=c.wx0*cam.z+cam.x,y0=c.wy0*cam.z+cam.y,x1=x0+c.ww*cam.z,y1=y0+c.wh*cam.z,zr=cam.z/c.z;
+  if(x0>-W*.08||y0>-H*.08||x1<W*1.08||y1<H*1.08||zr<.72||zr>1.45)need=true;
+ }
+ if(!need)return c.cv;
+ if(!force&&now-c.t<.12)return c.cv;
  try{
-  if(!GCV){GCV=document.createElement('canvas');GCV.width=GW;GCV.height=GH}
-  const g=GCV.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,GW,GH);
-  g.setTransform(GSC,0,0,GSC,GOX*GSC,GOY*GSC);g.lineJoin='round';
+  const CW=Math.ceil(W*k*dpr),CH=Math.ceil(H*k*dpr);
+  if(!c.cv||c.cv.width!==CW||c.cv.height!==CH){c.cv=document.createElement('canvas');c.cv.width=CW;c.cv.height=CH}
+  const g=c.cv.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);
+  const mx=(k-1)/2*W,my=(k-1)/2*H;
+  g.setTransform(cam.z*dpr,0,0,cam.z*dpr,(cam.x+mx)*dpr,(cam.y+my)*dpr);g.lineJoin='round';
+  c.z=cam.z;c.wx0=(-mx-cam.x)/cam.z;c.wy0=(-my-cam.y)/cam.z;c.ww=W*k/cam.z;c.wh=H*k/cam.z;
   ctx=g;
   try{
    poly([P(0,0,0),P(N,0,0),P(N,N,0),P(0,N,0)],'rgb(112,188,74)');
+   const X0=c.wx0-50,X1=c.wx0+c.ww+50,Y0=c.wy0-70,Y1=c.wy0+c.wh+40;
    for(const [,x,y] of tileOrder()){
-    const gv=S.ground[idx(x,y)];
-    if(gv===1)drawPath(x,y);else if(gv!==2)drawGrass(x,y);
+    const gv=S.ground[idx(x,y)];if(gv===2)continue;
+    const q=P(x+.5,y+.5,0);if(q[0]<X0||q[0]>X1||q[1]<Y0||q[1]>Y1)continue;
+    if(gv===1)drawPath(x,y);else drawGrass(x,y);
    }
   }finally{ctx=MAINCTX}
-  GKEY=key;GREF=S;return GCV;
- }catch(e){ctx=MAINCTX;GFAIL=true;return null}
+  c.key=key;c.ref=S;c.t=now;return c.cv;
+ }catch(e){ctx=MAINCTX;c.fail=true;return null}
 }
 /* ---------- render ---------- */
 function render(t){
@@ -1369,15 +1404,15 @@ function render(t){
   }
   poly([P(0,0,0),P(N,0,0),P(N,N,0),P(0,N,0)],'rgb(112,188,74)');}
  const vx0=-cam.x/cam.z-80,vx1=(W-cam.x)/cam.z+80,vy0=-cam.y/cam.z-120,vy1=(H-cam.y)/cam.z+60;
- const GL=groundLayer();
- if(GL)ctx.drawImage(GL,-GOX,-GOY,GW/GSC,GH/GSC);
- for(const [,x,y] of tileOrder()){
-  const gv=S.ground[idx(x,y)];
-  if(GL&&gv!==2)continue;
+ const GL=groundLayer(t);
+ if(GL)ctx.drawImage(GL,GCH.wx0,GCH.wy0,GCH.ww,GCH.wh);
+ if(WREF!==S){WL=[];for(const [,x,y] of tileOrder())if(S.ground[idx(x,y)]===2)WL.push([x,y]);WREF=S;WL.vr=VR}
+ if(WL.vr!==VR){WL.sort((a,b)=>dd(a[0]+.5,a[1]+.5)-dd(b[0]+.5,b[1]+.5));WL.vr=VR}
+ for(const [x,y] of WL){const c=P(x+.5,y+.5,0);if(c[0]<vx0||c[0]>vx1||c[1]<vy0||c[1]>vy1)continue;drawWater(x,y,t)}
+ if(!GL)for(const [,x,y] of tileOrder()){
+  const gv=S.ground[idx(x,y)];if(gv===2)continue;
   const c=P(x+.5,y+.5,0);if(c[0]<vx0||c[0]>vx1||c[1]<vy0||c[1]>vy1)continue;
-  if(gv===1)drawPath(x,y);
-  else if(gv===2)drawWater(x,y,t);
-  else drawGrass(x,y);
+  if(gv===1)drawPath(x,y);else drawGrass(x,y);
  }
  const gdef=tool&&DEFS[tool];
  if(gdef&&gdef.mode==='place'&&gh){
@@ -1458,7 +1493,7 @@ function resize(){
 }
 function centerCam(){
  cam.z=clamp(Math.min(W,H*1.7)/760,.5,1.3);
- const p=P(20,31,0);cam.x=W/2-p[0]*cam.z;cam.y=H*.48-p[1]*cam.z;
+ const p=P(ENTR.x,N-9,0);cam.x=W/2-p[0]*cam.z;cam.y=H*.48-p[1]*cam.z;
 }
 function clampCam(){
  const wx=(W/2-cam.x)/cam.z,wy=(H/2-cam.y)/cam.z;
@@ -1466,7 +1501,7 @@ function clampCam(){
  cam.x=W/2-nx*cam.z;cam.y=H/2-ny*cam.z;
 }
 function zoomAt(cx,cy,nz){
- nz=clamp(nz,.35,2.6);const wx=(cx-cam.x)/cam.z,wy=(cy-cam.y)/cam.z;
+ nz=clamp(nz,.2,2.6);const wx=(cx-cam.x)/cam.z,wy=(cy-cam.y)/cam.z;
  cam.z=nz;cam.x=cx-wx*nz;cam.y=cy-wy*nz;clampCam();
 }
 function tileF(sx,sy,dz){
@@ -1540,7 +1575,7 @@ canvas.addEventListener('pointermove',e=>{
  if(pinch&&ptrs.size>=2){
   const [a,b]=[...ptrs.values()];
   const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
-  const nz=clamp(pinch.z*Math.max(d,30)/Math.max(pinch.d,30),.35,2.6);
+  const nz=clamp(pinch.z*Math.max(d,30)/Math.max(pinch.d,30),.2,2.6);
   const wx=(pinch.cx-pinch.mx)/pinch.z,wy=(pinch.cy-pinch.my)/pinch.z;
   cam.z=nz;cam.x=cx-wx*nz;cam.y=cy-wy*nz;clampCam();return;
  }
@@ -1702,7 +1737,7 @@ function hud(){
  for(let i=0;i<4;i++)$('sp'+i).style.background=speed===i?'#ffb703':'';
  document.querySelectorAll('#items .card').forEach(c=>{const d=DEFS[c.dataset.id];if(d)c.classList.toggle('poor',S.money<d.cost)});
  const gb=$('goalBox');
- {const g=goalAt(S.goal),v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'}
+ {const g=goalAt(S.goal),v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'+CHS.map((_,i)=>{const q=chState(i);return '<div style="margin-top:3px;font-size:11px">⏱ '+q.c.ic+' <b>'+q.c.lab(q.tg)+'</b>: '+q.c.fm(Math.floor(q.gain))+'/'+q.c.fm(q.tg)+' <span style="opacity:.75">('+q.left+(q.left===1?' day':' days')+' left)</span></div>'}).join('')}
 
 }
 
@@ -1727,7 +1762,7 @@ function showMenu(view){
  }else if(view==='quick'){
   h='<h2>Quick start</h2><ol><li>Tap <b>🛤️ Paths</b> at the bottom, pick a path, and <b>drag</b> up from the entrance (bottom of the map).</li><li>Tap <b>🎠 Rides</b>, pick a ride, tap the map beside the path, then <b>✔ Build</b>. Use <b>⟳ Rotate</b> to turn it.</li><li>Add <b>🍔 Food</b> and <b>🚻 Toilets</b> next to the path.</li><li>Tap the <b>ticket office</b> (bottom left of the park) and press <b>OPEN</b>.</li><li>Watch the 🎯 goal at the top left and the 🧑‍🔧 advisor for help. Open <b>☰ Menu → Tips & Tricks</b> any time.</li></ol><div class="btns"><button data-a="resume">Let\'s go! ▶</button><button data-a="tips">📖 Tips & Tricks</button></div>';
  }else if(view==='goals'){
-  h='<h2>🎯 Goals</h2><p>Complete goals in order for bonus money.</p>'+Array.from({length:Math.max(GOALS.length,S.goal+3)},(_,i)=>goalAt(i)).map((g,i)=>'<div class="goalrow'+(i<S.goal?' done':'')+'"><span>'+(i<S.goal?'✅':i===S.goal?'👉':'⬜')+'</span><span style="flex:1">'+g.t+'</span><b style="color:#7dff9a">+$'+g.r+'</b></div>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
+  h='<h2>🎯 Goals</h2><h4>⏱ 3-day challenges</h4><p style="margin:2px 0">Hit the target before the days run out. Win and the next one is bigger. Miss and you simply try again.</p>'+CHS.map((_,i)=>{const q=chState(i);return '<div class="goalrow"><span>'+q.c.ic+'</span><span style="flex:1"><b>'+q.c.lab(q.tg)+'</b> in '+CHDAYS+' days<br><span style="opacity:.75">'+q.c.fm(Math.floor(q.gain))+' of '+q.c.fm(q.tg)+' · '+q.left+' days left · level '+(q.s.t+1)+'</span></span><b style="color:#7dff9a">+$'+q.c.rw(q.tg)+'</b></div>'}).join('')+'<h4>Main goals</h4><p style="margin:2px 0">Complete goals in order for bonus money.</p>'+Array.from({length:Math.max(GOALS.length,S.goal+3)},(_,i)=>goalAt(i)).map((g,i)=>'<div class="goalrow'+(i<S.goal?' done':'')+'"><span>'+(i<S.goal?'✅':i===S.goal?'👉':'⬜')+'</span><span style="flex:1">'+g.t+'</span><b style="color:#7dff9a">+$'+g.r+'</b></div>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
  }else if(view==='tips'){
   h='<h2>📖 Tips & Tricks</h2>'+TIPS.map(s=>'<h4>'+s[0]+'</h4><ul>'+s[1].map(t=>'<li>'+t+'</li>').join('')+'</ul>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
  }
@@ -1745,7 +1780,7 @@ $('menuBox').addEventListener('click',e=>{
 function serialise(){
  const paths=[],pst=[];for(let i=0;i<N*N;i++)if(S.ground[i]===1){paths.push(i);pst.push(S.pst[i])}
  let money=S.money;if(CB)money+=CB.draft.cost;
- return JSON.stringify({v:2,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
+ return JSON.stringify({v:3,n:N,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
   blds:S.blds.filter(b=>!b.draft).map(b=>({type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
 }
 function save(){try{if(!S)return;const s=serialise();if(window.Android&&Android.save)Android.save(s);else localStorage.setItem('coasterpark2',s)}catch(e){}}
@@ -1753,11 +1788,13 @@ function load(){
  let s=null;try{s=(window.Android&&Android.load)?Android.load():localStorage.getItem('coasterpark2')}catch(e){}
  if(!s)return false;
  try{
-  const o=JSON.parse(s);if(o.v!==2)return false;
+  const o=JSON.parse(s);if(o.v!==2&&o.v!==3)return false;
+  const old=o.v===2,ox=old?(N-N0)>>1:0,oy=old?N-N0:0,sn=old?N0:o.n;
   S=blankState(o.diff);
   Object.assign(S,{money:o.money,day:o.day,dayT:o.dayT,entry:o.entry,open:o.open,goal:o.goal,ach:o.ach||{}});
   Object.assign(S.stats,o.stats||{});
-  o.paths.forEach((i,k)=>{S.ground[i]=1;S.pst[i]=o.pst[k]||0});
+  o.paths.forEach((i,k)=>{const j=idx((i%sn)+ox,((i/sn)|0)+oy);S.ground[j]=1;S.pst[j]=o.pst[k]||0});
+  if(o.ch)S.ch=o.ch;else S.ch=CHS.map(c=>({t:0,sd:S.day,sv:c.val()}));
   for(const d of o.blds){
    if(!DEFS[d.type])continue;
    const p={price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
@@ -1765,11 +1802,13 @@ function load(){
     p.exc=d.exc;p.int=d.int;p.dur=d.dur;p.cap=d.cap;p.pieces=d.pieces;
     p.tiles=[[d.x,d.y],...d.pieces.map(q=>[q.x,q.y])];p.acc=[[d.x,d.y]];
    }
+   if(old){d.x+=ox;d.y+=oy;if(d.pieces)for(const q of d.pieces){q.x+=ox;q.y+=oy}}
+   if(d.type==='coaster'){p.tiles=[[d.x,d.y],...d.pieces.map(q=>[q.x,q.y])];p.acc=[[d.x,d.y]]}
    addB(d.type,d.x,d.y,p);
   }
-  if(!S.blds.some(b=>b.kind==='office'))addB('office',21,N-3,{fixed:true});
+  if(!S.blds.some(b=>b.kind==='office'))addB('office',ENTR.x+1,N-3,{fixed:true});
   CB=null;sel=null;gh=null;centerCam();return true;
- }catch(e){return false}
+ }catch(e){console.log('load failed '+e.message);return false}
 }
 window.__save=save;
 window.onBack=()=>{
