@@ -133,7 +133,7 @@ body.pov #goalBox,body.pov #adv{display:none!important}
 <div id="info" class="glass"><button class="x" id="infoX">✖</button><h3 id="inT"></h3><div id="colRow" class="row" style="display:none"></div><input id="inName" class="nm" maxlength="22" placeholder="Name this ride"><div id="inB"></div>
   <div id="inOffice" style="display:none"><button class="big" id="openBig"></button><div class="meter"><i id="fairMark"></i></div><div id="fairTxt" style="font-size:12px"></div></div>
   <div class="row" id="inPriceRow"><span id="inPL">Price</span> <button id="pp-">-</button><b id="inP"></b><button id="pp+">+</button></div>
-  <div class="row"><button id="povI">🎥 Ride cam</button><button id="rotI">⟳ Rotate</button><button id="repI">🔧 Repair $40</button></div>
+  <div class="row"><button id="povI">🎥 Ride cam</button><button id="thI">🎭 Theme</button><button id="rotI">⟳ Rotate</button><button id="repI">🔧 Repair $40</button></div>
   <button class="sell" id="sellBtn">Demolish</button></div>
 <div id="confirm" class="glass"><span id="cfT"></span><button id="cfRot">⟳ Rotate</button><button class="ok" id="cfOk">✔ Build</button><button class="no" id="cfNo">✖</button></div>
 <div id="cbp" class="glass">
@@ -189,6 +189,50 @@ const CTYPES={
  giga:{n:'Giga Coaster',e:'🏔️',st:2000,res:2400,d:'A monster hyper coaster. Height pays off hugely. Costs a lot of track.',maxH:50,inv:1,pm:1.3,hm:1.5,ex:.5,cap:16,cars:4}
 };
 const CT=b=>CTYPES[b.ct]||CTYPES.classic;
+/* ---------- ride themes ---------- */
+const RTL=[
+ ['alien','👽','Alien Invasion','#14532d','#39d353','#b9f6ca','👽 🛸 🪐 ☄️','droptower swings spin launch teacups'],
+ ['jungle','🌴','Jungle Adventure','#14532d','#2f9e44','#b2f2bb','🌴 🦜 🐒 🌿','rapids logflume mine wood'],
+ ['halloween','🎃','Halloween','#2b1b3d','#f76707','#ffd8a8','🎃 🦇 🕸️ 🕯️','haunted inverted floorless'],
+ ['pirate','☠️','Pirate Cove','#5c3a0b','#d9a441','#ffe8a3','☠️ ⚓ 🦜 🪙','pirate logflume rapids water'],
+ ['space','🚀','Space Station','#1e2a5a','#4c6ef5','#bac8ff','🚀 🌙 ⭐ 🛰️','launch droptower flying dive'],
+ ['dino','🦖','Dino Valley','#3d5a1f','#8ab833','#d8f5a2','🦖 🦕 🌿 🥚','wood mine rapids logflume'],
+ ['egypt','🏺','Ancient Egypt','#8a6d1d','#e9c46a','#fff0b3','🏺 🐫 🔺 🐍','mine wood haunted'],
+ ['castle','🏰','Medieval Castle','#4a4e69','#9a8c98','#e9ecef','🏰 🛡️ ⚔️ 🐉','carousel wood wing pirate'],
+ ['western','🤠','Wild West','#7c4a1d','#d9822b','#ffd8a8','🌵 🤠 🐎 🛢️','mine wood rapids bob'],
+ ['arctic','🐧','Arctic Expedition','#1c5d99','#74c0fc','#e7f5ff','❄️ 🐧 🧊 ⛄','bob spin logflume'],
+ ['under','🐙','Under the Sea','#0b4f6c','#20bf9f','#c3fae8','🐙 🐠 🐚 🦀','water splashpad rapids logflume'],
+ ['manor','👻','Haunted Manor','#3b2f4a','#7b5ea7','#d0bfff','👻 🪦 🕯️ 🦉','haunted inverted floorless'],
+ ['zombie','🧟','Zombie Apocalypse','#3a3a1f','#7f8f2a','#d8e37e','🧟 🪦 🧠 🦴','haunted floorless flying bumper'],
+ ['circus','🎪','Big Top Circus','#b02a30','#ffd43b','#fff3bf','🎪 🤡 🎈 🤹','carousel teacups bumper kiddie'],
+ ['candy','🍭','Candy Land','#d6336c','#ffa8d1','#fff0f6','🍭 🍬 🧁 🍩','carousel teacups kiddie playground'],
+ ['toy','🧸','Toy Box','#e8590c','#fcc419','#fff3bf','🧸 🎲 🪀 🧩','playground bumper kiddie carousel'],
+ ['viking','🛡️','Viking Saga','#3b4a5a','#868e96','#dee2e6','🛡️ 🪓 🐺 ⚔️','wing wood logflume pirate'],
+ ['volcano','🌋','Volcano','#5c1a0b','#ff6b1a','#ffd0a0','🌋 🔥 🪨 💨','launch dive floorless rapids'],
+ ['robot','🤖','Robot Factory','#495057','#adb5bd','#f1f3f5','🤖 ⚙️ 🔩 💡','bumper launch spin swings'],
+ ['fairy','🧚','Fairy Tale','#7048e8','#da77f2','#f3d9fa','🧚 🦄 🍄 🌈','carousel teacups ferris kiddie'],
+ ['cyber','🌃','Cyberpunk','#12122a','#ff2bd6','#7df9ff','🌃 💾 🔌 📡','launch inverted flying droptower'],
+ ['steam','🎩','Steampunk','#5c4033','#b08968','#e6ccb2','⚙️ 🎩 🕰️ 🔧','ferris carousel swings mine'],
+ ['safari','🦁','Safari','#8a5a1a','#e0a243','#ffe8b0','🦁 🦒 🐘 🦓','rapids mine wood carousel'],
+ ['greek','🏛️','Greek Myths','#3a5a8c','#dee2e6','#f8f9fa','🏛️ ⚡ 🦉 🏺','droptower wing dive ferris'],
+ ['japan','⛩️','Japanese Garden','#9c1c2c','#f783ac','#ffe3ec','⛩️ 🎎 🌸 🏮','ferris spin teacups carousel'],
+ ['fiesta','💀','Day of the Dead Fiesta','#7a1f5c','#ffa94d','#ffe066','💀 🌮 🎺 🌶️','haunted carousel swings'],
+ ['racing','🏎️','Grand Prix','#c92a2a','#f8f9fa','#ffe3e3','🏎️ 🏁 🚦 🛞','launch bumper wing dive'],
+ ['lab','🧪','Mad Scientist','#2b8a3e','#74c0fc','#d3f9d8','🧪 🔬 ⚗️ 🧬','spin droptower inverted'],
+ ['gold','⛏️','Gold Rush','#5c4a1d','#ffc107','#fff3a0','⛏️ 💎 🪙 🛢️','mine wood logflume rapids'],
+ ['xmas','🎄','Winter Wonderland','#1b6b3a','#e03131','#ffe3e3','🎄 🎅 ⛄ 🎁','ferris carousel bob kiddie'],
+ ['tropical','🌺','Tropical Beach','#0c8599','#ffa94d','#fff3bf','🌺 🍍 🏖️ 🥥','splashpad water rapids logflume'],
+ ['rock','🎸','Rock n Roll','#212529','#f03e3e','#ffd43b','🎸 🎤 🥁 🤘','launch wing inverted swings'],
+ ['bugs','🐛','Bug World','#2f6b2f','#94d82d','#e9fac8','🐛 🐜 🦋 🐞','kiddie spin mine playground'],
+ ['magic','🧙','Wizard Magic','#3b1f6b','#b197fc','#e5dbff','🧙 🔮 🪄 ✨','haunted ferris carousel flying']
+];
+const RT={};for(const r of RTL){const h=r[4],n=parseInt(h.slice(1),16);RT[r[0]]={id:r[0],e:r[1],n:r[2],c:[r[3],r[4],r[5]],p:r[6].split(' '),fit:r[7].split(' '),b:.6,rgba:'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+',.3)'}}
+const rtFit=b=>{const T=RT[b.rt];return !!T&&(T.fit.includes(b.type)||(b.type==='coaster'&&T.fit.includes(b.ct||'classic')))};
+const rtb=b=>{const T=RT[b.rt];return T?T.b+(rtFit(b)?.6:0):0};
+function themeCost(b){return b.type==='coaster'?300+30*b.pieces.length:200+100*b.w*b.h}
+let RTB=null;
+function askTheme(b){if(!b||S.fl.noAsk)return;RTB=b;showMenu('rtheme')}
+
 const RES={splashpad:350,logflume:1200,rapids:1500,bumper:300,swings:400,ferris:600,haunted:700,pirate:1000,droptower:1600,loop:800,cork:1100,barrel:1100,
  pizza:250,candy:250,donut:250,icecream:300,smoothie:400,coffee:250,toilet2:400,info:200,firstaid:400,gift:500,
  blossom:200,hedge:200,balloons:200,statue:400,fountain:400,gazebo:500,ent:500,fireworks:900,themes:700};
@@ -439,7 +483,7 @@ function placeAt(id,x,y){
   return true;
  }
  if(!spend(def.cost))return false;
- addB(id,x,y,{rot});return true;
+ const nb=addB(id,x,y,{rot});if(nb&&nb.kind==='ride')askTheme(nb);return true;
 }
 function rotateB(b){
  if(b.def.sym||b.fixed||b.kind==='station'){toast('This one looks the same from every side');return false}
@@ -512,6 +556,7 @@ function finishCoaster(){
  CB=null;tool=null;panel='hint';gh=null;sel=b;
  updateCB();buildTabs();buildItems();showConfirm();showInfo();S.ver++;
  toast(ct.e+' '+ct.n+' open! Excitement '+b.exc+', Intensity '+b.int+(nL+nC+nB?'  ('+(nL+nC+nB)+' inversions)':''),'good');confetti(b.x+.5,b.y+.5,30,70);
+ askTheme(b);
 }
 function updateCB(){
  const p=$('cbp');
@@ -645,7 +690,7 @@ function decide(g){
    if(b.price>g.money||b.price>(b.exc*1.8+1)*1.35){if(b.price>(b.exc*1.8+1)*1.35)rejP++;continue}
    if(b.int>g.pref+2.5){rejS++;continue}
    const a=nearAccess(b,B);if(!a)continue;
-   const s=b.exc+persBonus(g,b)+(b.tb||0)+(isWet(b)?wetPop():0)+Math.random()*3-a.d*0.05;if(s>bs){bs=s;best={b,a}}
+   const s=b.exc+persBonus(g,b)+(b.tb||0)+rtb(b)+(isWet(b)?wetPop():0)+Math.random()*3-a.d*0.05;if(s>bs){bs=s;best={b,a}}
   }
   if(!best){if(rejP>0&&rejS===0)moan(g,'price','The rides are too expensive!');else if(rejS>0&&rejP===0)moan(g,'scary')}
  }
@@ -779,7 +824,7 @@ function calcRating(){
   if(b.type==='bin')S.bins.push([b.x,b.y]);
   const c=connected(b);
   if(b.kind==='ride'){b.tb=0;b.th=0;const cn={};let tot=0;for(let a=b.x-1;a<=b.x+b.w;a++)for(let d2=b.y-1;d2<=b.y+b.h;d2++){if(!inb(a,d2))continue;tot++;const t2=S.theme[idx(a,d2)];if(t2)cn[t2]=(cn[t2]||0)+1}let bt=0,bc=0;for(const k in cn)if(cn[k]>bc){bc=cn[k];bt=+k}if(bt&&bc/tot>=.5){b.th=bt;b.tb=.6+(MATCH[b.type]===bt?.5:0)}}
-  if(b.kind==='ride'&&c&&!b.broken){connExc+=b.exc+(b.tb||0);rides++}
+  if(b.kind==='ride'&&c&&!b.broken){connExc+=b.exc+(b.tb||0)+rtb(b);rides++}
   else if(b.kind==='toilet'&&c)toil++;
   else if(b.kind==='shop'&&c){if(b.def.serves.includes('food'))food++;if(b.def.serves.includes('drink'))drink++;if(b.def.serves.includes('cash'))atm++}
   else if(b.kind==='scenery')sc+=b.def.bonus;
@@ -1031,8 +1076,32 @@ const STK=[
  ['wing','🪽','Wings out','Build a wing coaster.',()=>coasters().some(b=>b.ct==='wing')],
  ['dive','🔻','Take the plunge','Build a dive coaster.',()=>coasters().some(b=>b.ct==='dive')],
  ['launch','🚀','Blast off','Build a launch coaster.',()=>coasters().some(b=>b.ct==='launch')],
+ ['th1','🎭','Set designer','Theme a ride.',()=>(S.fl.themed||0)>=1],
+ ['th10','🎬','Imagineer','Use 10 different ride themes.',()=>Object.keys(S.fl).filter(k=>k.startsWith('t_')).length>=10],
+ ['th25','🏰','Theme park legend','Use 25 different ride themes.',()=>Object.keys(S.fl).filter(k=>k.startsWith('t_')).length>=25],
  ['foodie','🍔','Foodie','Have 8 different food or drink stalls.',()=>new Set(S.blds.filter(b=>!b.draft&&b.kind==='shop'&&(b.def.serves.includes('food')||b.def.serves.includes('drink'))).map(b=>b.type)).size>=8]
 ];
+function themeMenu(){
+ const b=RTB;if(!b||b.removed)return '<h2>🎭 Themes</h2><p>Select a ride first.</p><div class="btns"><button data-a="resume">Close</button></div>';
+ const cost=themeCost(b),list=RTL.map(r=>RT[r[0]]).sort((x,y)=>(rtFitT(b,y)-rtFitT(b,x)));
+ let h='<h2>🎭 Theme for '+esc(rideName(b))+'</h2><p>Pick a theme. It decorates around the ride and along the track, and guests love a matching theme. Cost <b>'+fmt(cost)+'</b>. Stars show a perfect fit for this ride.</p>';
+ h+='<div class="btns" style="margin:6px 0"><button data-a="rth:rand">🎲 Surprise me</button><button data-a="rth:none">No theme</button><button data-a="rthask">'+(S.fl.noAsk?'☐':'☑')+' Ask after building</button></div>';
+ h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px">'+list.map(T=>{const fit=rtFitT(b,T),cur=b.rt===T.id;
+  return '<div class="thcard" data-a="rth:'+T.id+'" style="cursor:pointer;padding:8px;border-radius:12px;text-align:center;background:linear-gradient(160deg,'+T.c[0]+','+T.c[1]+');border:'+(cur?'3px solid #ffd43b':'1px solid rgba(255,255,255,.25)')+'"><div style="font-size:30px">'+T.e+'</div><b style="font-size:12px">'+T.n+'</b><div style="font-size:11px">'+T.p.slice(0,3).join(' ')+'</div><div style="font-size:11px">+'+(T.b+(fit?.6:0)).toFixed(1)+' exc'+(fit?' ⭐':'')+'</div></div>'}).join('')+'</div>';
+ return h+'<div class="btns"><button data-a="resume">Close</button></div>';
+}
+const rtFitT=(b,T)=>(T.fit.includes(b.type)||(b.type==='coaster'&&T.fit.includes(b.ct||'classic')))?1:0;
+function setTheme(id){
+ const b=RTB;if(!b||b.removed)return;
+ if(id==='none'){b.rt=null;S.ver++;toast('Theme removed');menuOpen=false;$('menu').style.display='none';return}
+ if(id==='rand')id=RTL[Math.floor(Math.random()*RTL.length)][0];
+ const T=RT[id];if(!T)return;
+ if(b.rt===id){menuOpen=false;$('menu').style.display='none';return}
+ const c=themeCost(b);if(!spend(c))return;
+ b.rt=id;S.ver++;S.fl.themed=(S.fl.themed||0)+1;S.fl['t_'+id]=1;
+ menuOpen=false;$('menu').style.display='none';
+ toast(T.e+' '+T.n+' theme added!'+(rtFit(b)?' Perfect fit!':''),'good');confetti(b.x+b.w/2,b.y+b.h/2,24,60);save();
+}
 let crSort='inc',crAll=false;
 function coasterTable(){
  const list=S.blds.filter(b=>!b.draft&&b.kind==='ride'&&(crAll||b.type==='coaster'));
@@ -1096,7 +1165,10 @@ const GOALS=[
  {t:'Earn $250,000 in total',n:250000,v:()=>S.stats.inc,r:10000},
  {t:'Build 3 different types of coaster',n:3,v:coasterKinds,r:6000},
  {t:'Build a wing, dive or launch coaster',n:1,v:()=>coasters().filter(b=>['wing','dive','launch'].includes(b.ct)).length,r:6500},
- {t:'Build 6 different types of coaster',n:6,v:coasterKinds,r:12000}
+ {t:'Build 6 different types of coaster',n:6,v:coasterKinds,r:12000},
+ {t:'Theme 3 rides',n:3,v:()=>S.blds.filter(b=>b.kind==='ride'&&b.rt).length,r:7000},
+ {t:'Use 6 different ride themes',n:6,v:()=>Object.keys(S.fl).filter(k=>k.startsWith('t_')).length,r:12000},
+ {t:'Get a perfect theme fit on a ride',n:1,v:()=>S.blds.filter(b=>b.kind==='ride'&&rtFit(b)).length,r:9000}
 ];
 /* after the list runs out, new goals keep appearing forever, a bit harder each time */
 function goalAt(i){
@@ -1199,6 +1271,7 @@ const TIPS=[
   'Inversions need speed. Build a hill with ▲ then a big ▼ drop first. Loops need a drop of 2 levels, corkscrews and barrel rolls need 1.',
   'Use ⤴ Steep up and ⤵ Steep drop for extra tall hills and scary drops. Too much intensity scares some guests away.',
   'There are 13 coaster types in the Coaster tab: wooden, mine train, kiddie, bobsled, spinning, wing, dive, launch, inverted, floorless, flying and giga. Research unlocks the fancy ones.',
+  'After you build a ride the game asks for a theme. There are 35 themes, like Alien Invasion, Halloween, Jungle and Wild West. A theme adds scenery around the ride and along the track, and gives extra excitement. A ⭐ means the theme is a perfect fit for that ride. Tap a ride and press 🎭 Theme to change it later.',
   'Water rides (💦 Splash Pad, 🪵 Log Flume, 🛶 River Rapids, 🌊 Water Coaster) are packed in hot weather and nearly empty in winter. Guests who get soaked in the cold get grumpy!',
   'Launch coasters can do loops without a big hill first. Dive coasters love steep drops. Kiddie and mine train coasters are gentle and perfect for little guests.',
   'Taller coasters with more drops are more exciting, but also more intense. Check both numbers.',
@@ -1591,7 +1664,7 @@ function drawDrop(b,x,y,cx,cy){
 function drawStation(b,x,y){
  box(x+.02,y+.02,.96,.96,0,5,'#d8c9a8','#b8a888','#988868');
  for(const [px,py] of [[.1,.1],[.9,.1],[.1,.9],[.9,.9]])line(P(x+px,y+py,5),P(x+px,y+py,26),'#868e96',2);
- poly([P(x-.1,y-.1,27),P(x+1.1,y-.1,27),P(x+1.1,y+1.1,27),P(x-.1,y+1.1,27)],b.draft?'#4dabf7':'#e63946','rgba(0,0,0,.3)');
+ poly([P(x-.1,y-.1,27),P(x+1.1,y-.1,27),P(x+1.1,y+1.1,27),P(x-.1,y+1.1,27)],b.draft?'#4dabf7':(b.rt&&RT[b.rt]?RT[b.rt].c[1]:'#e63946'),'rgba(0,0,0,.3)');
  emoji(CT(b).e,P(x+.5,y+.5,40),17);
 }
 function buildSamples(b){
@@ -1661,10 +1734,39 @@ function drawSup(K,a,sA,sB){
  for(let z=step;z<a.z;z+=step){const q=P(a.x,a.y,z);line([q[0]-w,q[1]],[q[0]+w,q[1]],'#868e96',1);
   if(st==='lat'||st==='truss'){const q2=P(a.x,a.y,Math.min(a.z,z+step));line([q[0]-w,q[1]],[q2[0]+w,q2[1]],'#9a8a6a',.9);line([q[0]+w,q[1]],[q2[0]-w,q2[1]],'#9a8a6a',.9)}}
 }
+function rtTiles(b){
+ if(b._ttv===S.ver&&b._tt)return b._tt;
+ const out=[],seen=new Set(),add=(x,y)=>{const k=x*1000+y;if(seen.has(k)||!inb(x,y)||!owned(x,y))return;seen.add(k);const i=idx(x,y);if(S.ground[i]!==0||S.occ[i])return;out.push([x,y])};
+ if(b.type==='coaster'){for(const [tx,ty] of b.tiles)for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)add(tx+dx,ty+dy);if(out.length>90)out.length=90}
+ else for(let x=b.x-1;x<=b.x+b.w;x++)for(let y=b.y-1;y<=b.y+b.h;y++)if(x<b.x||x>=b.x+b.w||y<b.y||y>=b.y+b.h)add(x,y);
+ b._tt=out;b._ttv=S.ver;return out;
+}
+const FLY=new Set(['🦇','👽','🛸','🧚','🦜','🦋','🐝','🎈','🪄','✨','💨']);
+function queueTheme(b,items,t){
+ const T=RT[b.rt];if(!T)return;
+ const tl=rtTiles(b),np=T.p.length,coast=b.type==='coaster';
+ for(const [x,y] of tl){
+  items.push([dd(x+.5,y+.5)-.35,()=>tileDia(x,y,T.rgba,.4)]);
+  const h=hh(x,y,b.id);
+  if(h<(coast?.34:.5)){
+   const e=T.p[Math.floor(hh(x,y,b.id+9)*np)],jx=(hh(x,y,b.id+3)-.5)*.5,jy=(hh(x,y,b.id+4)-.5)*.5,sz=14+hh(x,y,b.id+5)*7,bob=FLY.has(e)?Math.sin(t*2+h*20)*2:0;
+   items.push([dd(x+.5+jx,y+.5+jy)+.05,()=>{const q=P(x+.5+jx,y+.5+jy,0);ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(q[0],q[1],sz*.38,sz*.15,0,0,6.2832);ctx.fill();emoji(e,[q[0],q[1]-sz*.45-bob-(FLY.has(e)?6:0)],sz)}]);
+  }
+ }
+ if(coast){
+  const P0=b.pieces;
+  for(let i=1;i<P0.length;i+=3){const p=P0[i],e=T.p[i%np];
+   items.push([dd(p.x+.5,p.y+.5)+.25,()=>{const q=P(p.x+.5,p.y+.5,p.z*ZS+12);emoji(e,[q[0],q[1]-4+Math.sin(t*2+i)*1.2],12)}])}
+  items.push([dd(b.x+.5,b.y+.5)+.4,()=>{const q=P(b.x+.5,b.y+.5,64);line(P(b.x+.5,b.y+.5,40),q,'#555',1.5);poly([q,[q[0]+13,q[1]+3],[q[0],q[1]+7]],T.c[1],'rgba(0,0,0,.4)');emoji(T.e,[q[0]+1,q[1]-14+Math.sin(t*2)*1.5],22)}]);
+ }else{
+  const sh=(b.def.sh||40)+14;
+  items.push([dd(b.x+b.w/2,b.y+b.h/2)+.4,()=>{const cx=b.x+b.w/2,cy=b.y+b.h/2,q=P(cx,cy,sh+8);line(P(cx,cy,sh-6),q,'#555',1.5);poly([q,[q[0]+13,q[1]+3],[q[0],q[1]+7]],T.c[1],'rgba(0,0,0,.4)');emoji(T.e,[q[0]+1,q[1]-14+Math.sin(t*2)*1.5],22)}]);
+ }
+}
 function queueCoaster(b,items,t){
  const sm=buildSamples(b),n=sm.length,draft=b.draft;
  const dep=p=>dd(p.x,p.y);
- const ctt=CT(b),cs=ctt.col||COLS[b.col||0],sA=(ctt.sup||['#6c757d','#adb5bd'])[0],sB=(ctt.sup||['#6c757d','#adb5bd'])[1],colA=draft?'#1c5fb8':cs[0],colB=draft?'#339af0':cs[1],colC=draft?'#a5d8ff':cs[2];
+ const ctt=CT(b),RTH=b.rt&&RT[b.rt],cs=RTH?RTH.c:(ctt.col||COLS[b.col||0]),sA=RTH?RTH.c[0]:(ctt.sup||['#6c757d','#adb5bd'])[0],sB=RTH?RTH.c[1]:(ctt.sup||['#6c757d','#adb5bd'])[1],colA=draft?'#1c5fb8':cs[0],colB=draft?'#339af0':cs[1],colC=draft?'#a5d8ff':cs[2];
  const K=TRK[b.ct]||TRK.classic;
  for(let i=0;i<n;i++){
   const a=sm[i];
@@ -1944,6 +2046,7 @@ function render(t){
  const items=[];
  for(const b of S.blds){
   if(b.removed)continue;
+  if(b.rt&&RT[b.rt]&&!b.draft)queueTheme(b,items,t);
   if(b.type==='coaster')queueCoaster(b,items,t);
   const dep=b.type==='coaster'?dd(b.x+.5,b.y+.5)+.03:dd(b.x+b.w/2,b.y+b.h/2);
   items.push([dep,()=>{drawB(b,t);
@@ -2259,8 +2362,8 @@ function showInfo(){
  const nm=sel.kind==='ride'||sel.kind==='shop'||sel.kind==='toilet';
  $('inName').style.display=nm?'block':'none';if(nm&&document.activeElement!==$('inName'))$('inName').value=sel.name||'';
  $('inName').placeholder='Name this '+(sel.kind==='ride'?'ride':sel.kind==='shop'?'shop':'building');
- $('povI').style.display=sel.kind==='ride'&&!sel.draft?'inline-block':'none';
- {const cr=$('colRow');if(sel.type==='coaster'&&!sel.draft){cr.style.display=CT(sel).col?'none':'flex';cr.innerHTML='<span style="font-size:12px">Colour</span>'+COLS.map((c,i)=>'<button class="sw'+((sel.col||0)===i?' on':'')+'" data-c="'+i+'" style="background:'+c[1]+'"></button>').join('')}else cr.style.display='none'}
+ $('povI').style.display=sel.kind==='ride'&&!sel.draft?'inline-block':'none';$('thI').style.display=sel.kind==='ride'&&!sel.draft?'inline-block':'none';
+ {const cr=$('colRow');if(sel.type==='coaster'&&!sel.draft){cr.style.display=(CT(sel).col||sel.rt)?'none':'flex';cr.innerHTML='<span style="font-size:12px">Colour</span>'+COLS.map((c,i)=>'<button class="sw'+((sel.col||0)===i?' on':'')+'" data-c="'+i+'" style="background:'+c[1]+'"></button>').join('')}else cr.style.display='none'}
  const hasPrice=sel.kind==='ride'||sel.kind==='shop'||o;
  $('inPriceRow').style.display=hasPrice?'flex':'none';
  $('inPL').textContent=o?'Entry ticket':'Price';
@@ -2285,6 +2388,7 @@ function refreshInfo(){
   const val=b.exc*1.8+1;
   if(b.type==='coaster'&&b.pieces){const c=k=>b.pieces.filter(p=>p.t===k).length;if(c('loop')+c('cork')+c('barrel'))h+='Inversions: '+c('loop')+' loop, '+c('cork')+' corkscrew, '+c('barrel')+' roll<br>'}
   if(isWet(b)){const wp=wetPop();h+='💦 Today: '+(wp>=2.5?'<b>Everyone wants a splash!</b>':wp>=0?'Fairly popular':wp>-3?'Quiet, a bit chilly':'Nearly deserted, it is freezing')+'<br>'}
+  if(b.rt&&RT[b.rt])h+='<b>'+RT[b.rt].e+' '+RT[b.rt].n+' theme: +'+rtb(b).toFixed(1)+' excitement</b>'+(rtFit(b)?' (perfect fit!)':'')+'<br>';
   if(b.th)h+='<b>'+THEMES[b.th][0]+' '+THEMES[b.th][1]+' bonus: +'+b.tb.toFixed(1)+' excitement</b>'+(MATCH[b.type]===b.th?' (perfect match!)':'')+'<br>';
   h+='Excitement <b>'+b.exc+'</b><br>Intensity <b>'+b.int+'</b><br>Capacity '+b.cap+', ride time '+b.dur+'s<br>Riders now: '+b.riders.length+'<br>Runs: '+b.runs+'<br>Earned: <b>'+fmt(b.income)+'</b><br>';
   h+=b.price>val*1.35?'<span class="warn">Price too high, guests will refuse.</span><br>':'Fair price up to about $'+Math.floor(val*1.35)+'.<br>';
@@ -2308,7 +2412,7 @@ $('inName').addEventListener('input',()=>{if(sel)sel.name=cleanB($('inName').val
 $('inName').addEventListener('change',saveName);$('inName').addEventListener('keydown',e=>{if(e.key==='Enter'){saveName();e.target.blur()}});
 $('colRow').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&sel){sel.col=+b.dataset.c;showInfo();save()}});
 $('ginfoX').onclick=()=>{selG=null;showGuest()};$('giFollow').onclick=()=>startPov(selG);
-$('povI').onclick=()=>startPov(sel);$('povX').onclick=stopPov;
+$('thI').onclick=()=>{if(sel&&sel.kind==='ride'){RTB=sel;showMenu('rtheme')}};$('povI').onclick=()=>startPov(sel);$('povX').onclick=stopPov;
 $('sellBtn').onclick=()=>{if(sel&&!sel.fixed){const n=rideName(sel);removeB(sel,true);sel=null;showInfo();toast(n+' demolished')}};
 function hud(){
  $('money').textContent=fmt(S.money);$('money').style.color=S.money<0?'#ff8080':'#7dff9a';
@@ -2338,6 +2442,8 @@ function showMenu(view){
  }else if(view==='album'){
   const n=STK.filter(x=>S.stk[x[0]]).length;
   h='<h2>📒 Sticker album</h2><p>You have <b>'+n+'</b> of '+STK.length+' stickers. Each new sticker pays $150!</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">'+STK.map(x=>{const got=S.stk[x[0]];return '<div style="padding:8px;border-radius:12px;text-align:center;background:'+(got?'#2f6b4a':'#2b3350')+';opacity:'+(got?1:.7)+'"><div style="font-size:30px">'+(got?x[1]:'❓')+'</div><b style="font-size:12px">'+(got?x[2]:'???')+'</b><div style="font-size:11px;opacity:.85">'+x[3]+'</div></div>'}).join('')+'</div><div class="btns"><button data-a="main">← Back</button></div>';
+ }else if(view==='rtheme'){
+  h=themeMenu();
  }else if(view==='coasters'){
   h=coasterTable();
  }else if(view==='rank'){
@@ -2380,6 +2486,8 @@ $('menu').addEventListener('click',e=>{if(e.target.id==='menu'&&S&&!$('menuBox')
 $('menuBox').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='resume'){menuOpen=false;$('menu').style.display='none';save()}
+ else if(a.startsWith('rth:')){setTheme(a.slice(4))}
+ else if(a==='rthask'){S.fl.noAsk=S.fl.noAsk?0:1;showMenu('rtheme')}
  else if(a.startsWith('crs:')){crSort=a.slice(4);showMenu('coasters')}
  else if(a==='crall'){crAll=!crAll;showMenu('coasters')}
  else if(a.startsWith('crv:')){const bb=S.blds.find(x=>x.id==+a.slice(4));menuOpen=false;$('menu').style.display='none';if(bb){const q=P(bb.x+bb.w/2,bb.y+bb.h/2,0);cam.x=W/2-q[0]*cam.z;cam.y=H/2-q[1]*cam.z;sel=bb;showInfo()}}
@@ -2397,7 +2505,7 @@ function serialise(){
  const paths=[],pst=[];for(let i=0;i<N*N;i++)if(S.ground[i]===1){paths.push(i);pst.push(S.pst[i])}
  let money=S.money;if(CB)money+=CB.draft.cost;
  return JSON.stringify({v:3,n:N,land:Array.from(S.land).join(''),unl:S.unl,res:S.res,staff:S.staff.map(x=>x.type),name:S.name,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
-  req:S.req,stk:S.stk,fl:S.fl,rk:S.rank,th:(()=>{const a=[];for(let i=0;i<N*N;i++)if(S.theme[i])a.push(i,S.theme[i]);return a})(),wx:S.wx,wxN:S.wxN,blds:S.blds.filter(b=>!b.draft).map(b=>({col:b.col,ct:b.ct,name:b.name,type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
+  req:S.req,stk:S.stk,fl:S.fl,rk:S.rank,th:(()=>{const a=[];for(let i=0;i<N*N;i++)if(S.theme[i])a.push(i,S.theme[i]);return a})(),wx:S.wx,wxN:S.wxN,blds:S.blds.filter(b=>!b.draft).map(b=>({col:b.col,ct:b.ct,rt:b.rt,name:b.name,type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
 }
 function save(){try{if(!S)return;const s=serialise();if(window.Android&&Android.save)Android.save(s);else localStorage.setItem('coasterpark2',s)}catch(e){}}
 function load(){
@@ -2421,7 +2529,7 @@ function load(){
   if(o.ch)S.ch=o.ch;else S.ch=CHS.map(c=>({t:0,sd:S.day,sv:c.val()}));
   for(const d of o.blds){
    if(!DEFS[d.type])continue;
-   const p={col:d.col||0,ct:CTYPES[d.ct]?d.ct:'classic',name:d.name?cleanB(d.name):undefined,price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
+   const p={rt:RT[d.rt]?d.rt:null,col:d.col||0,ct:CTYPES[d.ct]?d.ct:'classic',name:d.name?cleanB(d.name):undefined,price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
    if(d.type==='coaster'){
     p.exc=d.exc;p.int=d.int;p.dur=d.dur;p.cap=d.cap;p.pieces=d.pieces;
     p.tiles=[[d.x,d.y],...d.pieces.map(q=>[q.x,q.y])];p.acc=[[d.x,d.y]];
