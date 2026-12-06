@@ -171,9 +171,26 @@ const DIFF=[
 const PS=5,NP=N/PS;
 function newLand(){const a=new Uint8Array(NP*NP);for(let py=17;py<NP;py++)for(let px=8;px<16;px++)a[py*NP+px]=1;return a}
 const owned=(x,y)=>S.land[((y/PS)|0)*NP+((x/PS)|0)]===1;
+const CTYPES={
+ classic:{n:'Classic Coaster',e:'🎢',st:500,d:'The all rounder. Chain lift hills, big drops and every inversion.',maxH:50,inv:1,cap:12,cars:4},
+ wood:{n:'Wooden Coaster',e:'🪵',st:400,d:'Rattly timber track with lots of airtime. Cheap, but no inversions and max height 30.',maxH:30,inv:0,pm:.8,ex:.7,ixm:.9,cap:14,cars:4,col:['#5c3a0b','#a9713a','#e0b27a'],sup:['#7b5a2e','#a9824d']},
+ mine:{n:'Mine Train',e:'⛏️',st:350,d:'A gentle runaway mine cart ride. Cheap and great for families. Max height 20.',maxH:20,inv:0,pm:.75,xm:.85,ex:.4,ixm:.55,cap:14,cars:5,col:['#4e342e','#8d6e63','#d7ccc8'],sup:['#6d4c41','#a1887f']},
+ kiddie:{n:'Kiddie Coaster',e:'🐛',st:250,d:'A tiny caterpillar coaster for little guests. Very cheap, very gentle. Max height 6.',maxH:6,inv:0,pm:.5,xm:.55,ex:.2,ixm:.25,cap:10,cars:6},
+ bob:{n:'Bobsled Coaster',e:'🛷',st:450,res:400,d:'Slides down a twisting tube track. No inversions. Max height 15.',maxH:15,inv:0,pm:.8,ex:.6,ixm:.8,cap:8,cars:3,sp:.9},
+ spin:{n:'Spinning Coaster',e:'🌀',st:650,res:500,d:'Round cars spin as they roll, so every ride is different. No inversions. Max height 30.',maxH:30,inv:0,ex:.9,ixm:.85,cap:8,cars:4,sp:1.12},
+ wing:{n:'Wing Coaster',e:'🪽',st:1000,res:900,d:'Riders sit on the sides of the track with nothing above or below them. Max height 40.',maxH:40,inv:1,ex:.9,ix:.4,ib:1.2,cap:12,cars:4},
+ dive:{n:'Dive Coaster',e:'🔻',st:1100,res:1100,d:'The train hangs over a vertical drop, then plunges. Steep drops are worth double. Max height 45.',maxH:45,inv:1,dm:2,ex:.7,ix:.5,cap:12,cars:3},
+ launch:{n:'Launch Coaster',e:'🚀',st:1300,res:1300,d:'Blasts off with a super fast launch. Inversions need no big hill first.',maxH:50,inv:1,ln:2,pm:1.1,ex:1.1,ix:.6,cap:10,cars:3,sp:.8},
+ inverted:{n:'Inverted Coaster',e:'🙃',st:1200,res:1500,d:'Riders hang below the track with feet dangling. Inversions are extra thrilling.',maxH:50,inv:1,ex:.8,ix:.5,ib:1.15,cap:12,cars:4},
+ floorless:{n:'Floorless Coaster',e:'🦶',st:1250,res:1700,d:'No floor under the riders. Terrifying and exciting.',maxH:50,inv:1,ex:.7,ix:.45,ib:1.1,cap:12,cars:4},
+ flying:{n:'Flying Coaster',e:'🦸',st:1500,res:2000,d:'Riders lie face down like superheroes. The most thrilling inversions of all.',maxH:50,inv:1,ex:1.1,ix:.8,ib:1.25,cap:10,cars:4},
+ giga:{n:'Giga Coaster',e:'🏔️',st:2000,res:2400,d:'A monster hyper coaster. Height pays off hugely. Costs a lot of track.',maxH:50,inv:1,pm:1.3,hm:1.5,ex:.5,cap:16,cars:4}
+};
+const CT=b=>CTYPES[b.ct]||CTYPES.classic;
 const RES={bumper:300,swings:400,ferris:600,haunted:700,pirate:1000,droptower:1600,loop:800,cork:1100,barrel:1100,
  pizza:250,candy:250,donut:250,icecream:300,smoothie:400,coffee:250,toilet2:400,info:200,firstaid:400,gift:500,
  blossom:200,hedge:200,balloons:200,statue:400,fountain:400,gazebo:500,ent:500,fireworks:900,themes:700};
+for(const k in CTYPES)if(CTYPES[k].res)RES['cs_'+k]=CTYPES[k].res;
 const RESX={loop:['🔄','Loop (coaster)'],cork:['🌀','Corkscrew (coaster)'],barrel:['🔁','Barrel roll (coaster)'],ent:['🎭','Entertainers (staff)'],themes:['🎨','Themed zones']};
 const resIcon=id=>RESX[id]?RESX[id][0]:DEFS[id].icon, resName=id=>RESX[id]?RESX[id][1]:DEFS[id].name;
 const isUnl=id=>{const k=(DEFS[id]&&DEFS[id].kind==='theme')?'themes':id;return !(k in RES)||!!S.unl[k]};
@@ -262,10 +279,12 @@ const DEFS={
  theme0:{name:'Clear Zone',cost:0,icon:'🧽',mode:'paint',kind:'theme',th:0},
  office:{name:'Ticket Office',cost:0,icon:'🎟️',kind:'office',w:2,h:1,draw:'office',sh:30}
 };
+DEFS.station.ct='classic';
+for(const k in CTYPES)if(k!=='classic')DEFS['cs_'+k]={name:CTYPES[k].n,cost:CTYPES[k].st,icon:CTYPES[k].e,mode:'place',kind:'station',w:1,h:1,sym:1,ct:k};
 const PALETTE=[
  {id:'paths',icon:'🛤️',name:'Paths',items:['path','brick','wood','tar']},
  {id:'rides',icon:'🎠',name:'Rides',items:['carousel','teacups','playground','minigolf','bumper','swings','ferris','haunted','pirate','droptower']},
- {id:'coaster',icon:'🎢',name:'Coaster',items:['station']},
+ {id:'coaster',icon:'🎢',name:'Coaster',items:['station',...Object.keys(CTYPES).filter(k=>k!=='classic').map(k=>'cs_'+k)]},
  {id:'food',icon:'🍔',name:'Food',items:['burger','hotdog','pizza','fries','popcorn','candy','donut','icecream','drink','smoothie','coffee']},
  {id:'fac',icon:'🚻',name:'Facilities',items:['toilet','toilet2','atm','info','firstaid','gift','wfountain','bench','bin','lamp']},
  {id:'scenery',icon:'🌳',name:'Scenery',items:['tree','pine','blossom','flowers','hedge','balloons','statue','fountain','gazebo','fireworks']},
@@ -401,13 +420,14 @@ function placeAt(id,x,y){
  if(!isUnl(id)){toast('Research this first (🔬 Research)','bad');return false}
  if(!canPlace(def,x,y,rot)){const [pw,ph]=dims(def,rot);let un=false;for(let a=0;a<pw;a++)for(let c=0;c<ph;c++)if(inb(x+a,y+c)&&!owned(x+a,y+c))un=true;toast(un?'You need to buy this land first (🏞️ Land)':'Cannot build here','bad');return false}
  if(needsPath(def)&&!pathAdjacent(def,x,y,rot)){toast('Build a path first: this must touch a path so guests can reach it','bad');return false}
- if(id==='station'){
+ if(def.kind==='station'){
   if(CB){toast('Finish or cancel the coaster you are building','bad');return false}
   if(!spend(def.cost))return false;
-  const b=addB('coaster',x,y,{draft:true,pieces:[],cost:def.cost,dur:20,cap:12,price:5,exc:0,int:0,acc:[[x,y]]});
+  const b=addB('coaster',x,y,{draft:true,pieces:[],cost:def.cost,dur:20,cap:12,price:5,exc:0,int:0,acc:[[x,y]],ct:def.ct||'classic'});
+  b.cap=CT(b).cap;
   CB={draft:b,dz:0,el:null};
   tool='coaster_track';tab='coaster';panel='cat';gh=null;updateCB();buildTabs();buildItems();showConfirm();
-  toast('Tap an adjacent tile to start laying track','good');
+  toast(CT(b).e+' '+CT(b).n+': '+CT(b).d+' Tap an adjacent tile to start laying track.','good');
   return true;
  }
  if(!spend(def.cost))return false;
@@ -444,13 +464,14 @@ function trackTap(x,y){
  const i=idx(x,y);
  if(!owned(x,y)){toast('You need to buy this land first (🏞️ Land)','bad');return}
  if(S.ground[i]!==0||S.occ[i]){toast('That tile is blocked','bad');return}
- let z,type=null,c;
+ let z,type=null,c;const ct=CT(b),PM=ct.pm||1;
  if(CB.el){
   const e=EL[CB.el];
+  if(!ct.inv){toast('A '+ct.n+' cannot do inversions','bad');CB.el=null;updateCB();return}
   if(!isUnl(CB.el)){toast('Research '+e.name+' first (🔬 Research)','bad');CB.el=null;updateCB();return}
-  if(cbSpeed()<e.need){toast('The train needs more speed! Build a hill and drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
-  z=h.z;type=CB.el;c=pieceCost(z)+e.cost;
- }else{z=clamp(h.z+CB.dz,0,50);if(h.z+CB.dz>50)toast("Maximum coaster height is 50","bad");c=pieceCost(z)+(Math.abs(CB.dz)===2?20:0)}
+  if(cbSpeed()+(ct.ln||0)<e.need){toast('The train needs more speed! Build a hill and drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
+  z=h.z;type=CB.el;c=Math.round(pieceCost(z)*PM)+e.cost;
+ }else{z=clamp(h.z+CB.dz,0,ct.maxH);if(h.z+CB.dz>ct.maxH)toast('Maximum height for a '+ct.n+' is '+ct.maxH,'bad');c=Math.round(pieceCost(z)*PM)+(Math.abs(CB.dz)===2?20:0)}
  if(!spend(c))return;
  b.pieces.push({x,y,z,c,t:type});b.tiles.push([x,y]);S.occ[i]=b;b.cost+=c;S.ver++;
  if(type){toast('🎢 '+EL[type].name+' added!','good');CB.el=null;CB.dz=0}
@@ -466,31 +487,33 @@ function cbCancel(){
 function finishCoaster(){
  const b=CB.draft,P=b.pieces,zs=[0,...P.map(p=>p.z),0];
  let drops=0,turns=0,maxz=0;
- for(let i=0;i<zs.length-1;i++){if(zs[i+1]<zs[i])drops+=(zs[i]-zs[i+1]>=2?1.6:1);maxz=Math.max(maxz,zs[i]);}
+ const ct=CT(b);
+ for(let i=0;i<zs.length-1;i++){if(zs[i+1]<zs[i])drops+=(zs[i]-zs[i+1]>=2?1.6*(ct.dm||1):1);maxz=Math.max(maxz,zs[i]);}
  const pts=[{x:b.x,y:b.y},...P,{x:b.x,y:b.y}];
  for(let i=1;i<pts.length-1;i++){const a=pts[i].x-pts[i-1].x,c=pts[i].y-pts[i-1].y,d=pts[i+1].x-pts[i].x,e=pts[i+1].y-pts[i].y;if(a!==d||c!==e)turns++;}
- const hz=Math.min(maxz,10)+Math.max(0,maxz-10)*.12;
+ const hz=(Math.min(maxz,10)+Math.max(0,maxz-10)*.12)*(ct.hm||1);
  const nL=P.filter(p=>p.t==='loop').length,nC=P.filter(p=>p.t==='cork').length,nB=P.filter(p=>p.t==='barrel').length;
  const variety=(nL>0)+(nC>0)+(nB>0);
  const L=P.length+1;
- b.exc=+clamp(1.5+L*0.11+drops*0.4+hz*0.5+turns*0.12+nL*1.3+nC*1+nB*.9+(variety>=2?.5:0),1,10).toFixed(1);
- b.int=+clamp(0.6+hz*0.55+drops*0.18+turns*0.1+nL*.9+nC*.7+nB*.6,0.5,10).toFixed(1);
+ b.exc=+clamp((1.5+L*0.11+drops*0.4+hz*0.5+turns*0.12+(nL*1.3+nC*1+nB*.9)*(ct.ib||1)+(variety>=2?.5:0))*(ct.xm||1)+(ct.ex||0),1,10).toFixed(1);
+ b.int=+clamp((0.6+hz*0.55+drops*0.18+turns*0.1+nL*.9+nC*.7+nB*.6)*(ct.ixm||1)+(ct.ix||0),0.5,10).toFixed(1);
+ b.cap=ct.cap||12;
  b.draft=false;b.state='idle';b.t=0;b._sk=null;
- b.dur=clamp(Math.round(buildSamples(b).T*0.9),12,70);
+ b.dur=clamp(Math.round(buildSamples(b).T*0.9*(ct.sp||1)),12,70);
  b.price=Math.round(b.exc*0.9+1.5);
  CB=null;tool=null;panel='hint';gh=null;sel=b;
  updateCB();buildTabs();buildItems();showConfirm();showInfo();S.ver++;
- toast('Coaster open! Excitement '+b.exc+', Intensity '+b.int+(nL+nC+nB?'  ('+(nL+nC+nB)+' inversions)':''),'good');confetti(b.x+.5,b.y+.5,30,70);
+ toast(ct.e+' '+ct.n+' open! Excitement '+b.exc+', Intensity '+b.int+(nL+nC+nB?'  ('+(nL+nC+nB)+' inversions)':''),'good');confetti(b.x+.5,b.y+.5,30,70);
 }
 function updateCB(){
  const p=$('cbp');
  if(!CB){p.style.display='none';return}
  p.style.display='flex';
  const b=CB.draft,h=cbHead(),sp=cbSpeed();
- $('cbT').textContent='Coaster: '+b.pieces.length+' pieces, $'+b.cost+(b.pieces.length>=7?'  (tap the station to finish)':'');
+ $('cbT').textContent=CT(b).e+' '+CT(b).n+': '+b.pieces.length+' pieces, $'+b.cost+(b.pieces.length>=7?'  (tap the station to finish)':'');
  for(const d of [2,1,0,-1,-2])$('dz'+d).classList.toggle('on',!CB.el&&CB.dz===d);
- for(const k in EL){const e=EL[k],btn=$(e.btn);btn.classList.toggle('on',CB.el===k);btn.textContent=({loop:'🔄 Loop',cork:'🌀 Corkscrew',barrel:'🔁 Barrel roll'})[k]+' $'+e.cost;btn.style.opacity=(sp>=e.need&&isUnl(k))?1:.55;if(!isUnl(k))btn.textContent='🔒 '+e.name}
- $('cbHint').textContent=CB.el?'Now tap a glowing tile to place the '+EL[CB.el].name.toLowerCase()+'.':(sp>=1?'Speed: '+sp+' levels of drop. Loops need 2, corkscrews and rolls need 1.':'Inversions need speed: climb with ▲ then drop with ▼ first.');
+ for(const k in EL){const e=EL[k],btn=$(e.btn);btn.classList.toggle('on',CB.el===k);btn.textContent=({loop:'🔄 Loop',cork:'🌀 Corkscrew',barrel:'🔁 Barrel roll'})[k]+' $'+e.cost;btn.style.opacity=(CT(b).inv&&sp+(CT(b).ln||0)>=e.need&&isUnl(k))?1:.4;if(!isUnl(k))btn.textContent='🔒 '+e.name}
+ $('cbHint').textContent=CB.el?'Now tap a glowing tile to place the '+EL[CB.el].name.toLowerCase()+'.':('Max height '+CT(b).maxH+'. '+(!CT(b).inv?'No inversions on this type.':CT(b).ln?'Launched: inversions need no hill first.':sp>=1?'Speed: '+sp+' levels of drop. Loops need 2, corkscrews and rolls need 1.':'Inversions need speed: climb with ▲ then drop with ▼ first.'));
 }
 
 /* ---------- guests ---------- */
@@ -992,6 +1015,11 @@ const STK=[
  ['ent3','🎭','Party time','Hire 3 entertainers.',()=>staffCount('ent')>=3],
  ['pov','🎥','Ride along','Use the ride cam.',()=>S.fl.pov],
  ['paint','🖌️','Painter','Colour a coaster.',()=>coasters().some(b=>b.col)],
+ ['cty3','🎡','Coaster fan','Build 3 different types of coaster.',()=>coasterKinds()>=3],
+ ['cty8','🎪','Coaster collector','Build 8 different types of coaster.',()=>coasterKinds()>=8],
+ ['wing','🪽','Wings out','Build a wing coaster.',()=>coasters().some(b=>b.ct==='wing')],
+ ['dive','🔻','Take the plunge','Build a dive coaster.',()=>coasters().some(b=>b.ct==='dive')],
+ ['launch','🚀','Blast off','Build a launch coaster.',()=>coasters().some(b=>b.ct==='launch')],
  ['foodie','🍔','Foodie','Have 8 different food or drink stalls.',()=>new Set(S.blds.filter(b=>!b.draft&&b.kind==='shop'&&(b.def.serves.includes('food')||b.def.serves.includes('drink'))).map(b=>b.type)).size>=8]
 ];
 function checkStickers(){for(const [id,e,n,,c] of STK){if(S.stk[id])continue;let ok=false;try{ok=c()}catch(_){}if(ok){S.stk[id]=1;S.money+=150;toast('📒 New sticker: '+e+' '+n+'  +$150','good')}}}
@@ -1003,8 +1031,9 @@ function updateRank(){const l=rankList(),r=l.findIndex(x=>x.me)+1;if(S.rank&&r!=
 const cntKind=k=>S.blds.filter(b=>!b.draft&&b.kind===k).length;
 function pathCount(){let c=0;for(let i=0;i<N*N;i++)if(S.ground[i]===1)c++;return c}
 const coasters=()=>S.blds.filter(b=>b.type==='coaster'&&!b.draft);
+const coasterKinds=()=>new Set(coasters().map(b=>b.ct||'classic')).size;
 const coasterH=()=>Math.max(0,...coasters().map(b=>Math.max(0,...b.pieces.map(q=>q.z))));
-const rideTypes=()=>new Set(S.blds.filter(b=>!b.draft&&b.kind==='ride'&&b.type!=='coaster').map(b=>b.type)).size+(coasters().length?1:0);
+const rideTypes=()=>new Set(S.blds.filter(b=>!b.draft&&b.kind==='ride'&&b.type!=='coaster').map(b=>b.type)).size+coasterKinds();
 const GOALS=[
  {t:'Lay 12 new path tiles',n:12,v:()=>pathCount()-8,r:300},
  {t:'Build your first ride',n:1,v:()=>cntKind('ride'),r:300},
@@ -1039,7 +1068,10 @@ const GOALS=[
  {t:'Have $100,000 in the bank',n:100000,v:()=>S.money,r:6000},
  {t:'Build 3 roller coasters',n:3,v:()=>coasters().length,r:4000},
  {t:'Build a coaster that reaches height 50',n:50,v:coasterH,r:5000},
- {t:'Earn $250,000 in total',n:250000,v:()=>S.stats.inc,r:10000}
+ {t:'Earn $250,000 in total',n:250000,v:()=>S.stats.inc,r:10000},
+ {t:'Build 3 different types of coaster',n:3,v:coasterKinds,r:6000},
+ {t:'Build a wing, dive or launch coaster',n:1,v:()=>coasters().filter(b=>['wing','dive','launch'].includes(b.ct)).length,r:6500},
+ {t:'Build 6 different types of coaster',n:6,v:coasterKinds,r:12000}
 ];
 /* after the list runs out, new goals keep appearing forever, a bit harder each time */
 function goalAt(i){
@@ -1141,6 +1173,8 @@ const TIPS=[
   'Inversions! Press 🔄 Loop, 🌀 Corkscrew or 🔁 Barrel roll in the coaster panel, then tap a glowing tile. They make a coaster much more exciting.',
   'Inversions need speed. Build a hill with ▲ then a big ▼ drop first. Loops need a drop of 2 levels, corkscrews and barrel rolls need 1.',
   'Use ⤴ Steep up and ⤵ Steep drop for extra tall hills and scary drops. Too much intensity scares some guests away.',
+  'There are 13 coaster types in the Coaster tab: wooden, mine train, kiddie, bobsled, spinning, wing, dive, launch, inverted, floorless, flying and giga. Research unlocks the fancy ones.',
+  'Launch coasters can do loops without a big hill first. Dive coasters love steep drops. Kiddie and mine train coasters are gentle and perfect for little guests.',
   'Taller coasters with more drops are more exciting, but also more intense. Check both numbers.',
   'Rides break down sometimes 🔧. Tap the ride and press Repair to fix it quickly, or wait for the mechanic.',
   'Excitement makes guests happy and raises how much they will pay for the park.']],
@@ -1490,7 +1524,7 @@ function drawStation(b,x,y){
  box(x+.02,y+.02,.96,.96,0,5,'#d8c9a8','#b8a888','#988868');
  for(const [px,py] of [[.1,.1],[.9,.1],[.1,.9],[.9,.9]])line(P(x+px,y+py,5),P(x+px,y+py,26),'#868e96',2);
  poly([P(x-.1,y-.1,27),P(x+1.1,y-.1,27),P(x+1.1,y+1.1,27),P(x-.1,y+1.1,27)],b.draft?'#4dabf7':'#e63946','rgba(0,0,0,.3)');
- emoji('🎢',P(x+.5,y+.5,40),17);
+ emoji(CT(b).e,P(x+.5,y+.5,40),17);
 }
 function buildSamples(b){
  const last=b.pieces.length?b.pieces[b.pieces.length-1].t||'':'';
@@ -1535,10 +1569,10 @@ function rails(s){
 function queueCoaster(b,items,t){
  const sm=buildSamples(b),n=sm.length,draft=b.draft;
  const dep=p=>dd(p.x,p.y);
- const cs=COLS[b.col||0],colA=draft?'#1c5fb8':cs[0],colB=draft?'#339af0':cs[1],colC=draft?'#a5d8ff':cs[2];
+ const ctt=CT(b),cs=ctt.col||COLS[b.col||0],sA=(ctt.sup||['#6c757d','#adb5bd'])[0],sB=(ctt.sup||['#6c757d','#adb5bd'])[1],colA=draft?'#1c5fb8':cs[0],colB=draft?'#339af0':cs[1],colC=draft?'#a5d8ff':cs[2];
  for(let i=0;i<n;i++){
   const a=sm[i];
-  if(a.sup&&a.z>0&&i>0)items.push([dep(a)+.01,()=>{const g0=P(a.x,a.y,0),g1=P(a.x,a.y,a.z);line([g0[0]-1.5,g0[1]],[g1[0]-1.5,g1[1]],'#6c757d',1.6);line([g0[0]+1.5,g0[1]],[g1[0]+1.5,g1[1]],'#adb5bd',1.6);for(let z=ZS*2;z<a.z;z+=ZS*2){const q=P(a.x,a.y,z);line([q[0]-1.5,q[1]],[q[0]+1.5,q[1]],'#868e96',1)}}]);
+  if(a.sup&&a.z>0&&i>0)items.push([dep(a)+.01,()=>{const g0=P(a.x,a.y,0),g1=P(a.x,a.y,a.z);line([g0[0]-1.5,g0[1]],[g1[0]-1.5,g1[1]],sA,1.6);line([g0[0]+1.5,g0[1]],[g1[0]+1.5,g1[1]],sB,1.6);for(let z=ZS*2;z<a.z;z+=ZS*2){const q=P(a.x,a.y,z);line([q[0]-1.5,q[1]],[q[0]+1.5,q[1]],'#868e96',1)}}]);
   if(draft&&i>=n-1)continue;
   const c=sm[(i+1)%n];
   items.push([Math.max(dep(a),dep(c))+.02,()=>{
@@ -1557,19 +1591,57 @@ function queueCoaster(b,items,t){
    ctx.lineCap='butt';}]);
  }
  if(draft){const h=sm[n-1];items.push([dep(h)+.5,()=>{const p=P(h.x,h.y,h.z+2);ctx.strokeStyle='#ffd43b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p[0],p[1]-3,8+Math.sin(t*6)*1.5,0,6.2832);ctx.stroke()}]);return}
- const T=sm.T,nc=4,sp=.9,Dd=T+sp*(nc-1),f=b.state==='running'?b.t/b.dur:0;
+ const stl=CT(b),nc=stl.cars||4,T=sm.T,sp=.9,Dd=T+sp*(nc-1),f=b.state==='running'?b.t/b.dur:0,per=Math.ceil((b.cap||12)/nc);
  for(let k=0;k<nc;k++){
   const u=b.state==='running'?clamp(Dd*f-k*sp,0,T):(T-k*.25+T)%T;
   const p=samplePos(sm,u);if(k===0)b._pov=p;
   items.push([dd(p[0],p[1])+.1,()=>{
    const q=P(p[0],p[1],p[2]+2);
-   const cc=['#ffd43b','#ff6b6b','#4dabf7','#69db7c'][k];
-   ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(q[0],q[1]+1,7,2.5,0,0,6.2832);ctx.fill();
-   ctx.fillStyle=cc;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;
-   ctx.beginPath();ctx.roundRect?ctx.roundRect(q[0]-6,q[1]-8,12,8,2.5):ctx.rect(q[0]-6,q[1]-8,12,8);ctx.fill();ctx.stroke();
-   ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(q[0]-5,q[1]-7.5,10,2);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(q[0]-5,q[1]-3,10,2);
-   if(b.riders.length>k*3){circle([q[0]-2,q[1]-10],2.3,'#f1c27d');circle([q[0]+2.5,q[1]-10],2.3,'#e63946')}
+   drawCar(b.ct||'classic',q,['#ffd43b','#ff6b6b','#4dabf7','#69db7c'][k%4],k,t,b.riders.length>k*per,b.state==='running',f);
   }]);
+ }
+}
+function drawCar(st,q,cc,k,t,full,run,f){
+ const x=q[0],y=q[1],hd=(a,c)=>circle([x+a,y+c],2.3,k%2?'#f1c27d':'#e8a87c'),hd2=(a,c)=>circle([x+a,y+c],2.3,'#e63946');
+ const body=(w,h,dx,dy,col)=>{ctx.fillStyle=col;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2+dx,y-h+dy,w,h,2.5):ctx.rect(x-w/2+dx,y-h+dy,w,h);ctx.fill();ctx.stroke()};
+ ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x,y+1,st==='dive'||st==='launch'?9:7,2.5,0,0,6.2832);ctx.fill();
+ if(st==='wing'){
+  line([x-3,y-3],[x-8,y-4],'#444',1.4);line([x+3,y-3],[x+8,y-4],'#444',1.4);
+  body(7,5,0,0,cc);body(5,5,-10,-3,cc);body(5,5,10,-3,cc);
+  if(full){hd(-10,-9);hd2(10,-9);hd(0,-8)}
+ }else if(st==='dive'){
+  body(16,9,0,0,cc);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-7,y-8.5,14,2);
+  if(full){hd(-4,-11);hd2(4,-11);hd(-4,-9);hd2(4,-9)}
+ }else if(st==='spin'){
+  const a0=t*3.5+k*1.7;ctx.fillStyle=cc;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.ellipse(x,y-4,8,4.5,0,0,6.2832);ctx.fill();ctx.stroke();
+  for(let i=0;i<4;i++){const a=a0+i*1.5708,sx=x+Math.cos(a)*5.2,sy=y-4+Math.sin(a)*2.6;circle([sx,sy-(full?3:0)],full?2.1:1.6,full?(i%2?'#f1c27d':'#e63946'):'#fff')}
+ }else if(st==='launch'){
+  body(19,5,0,0,cc);ctx.fillStyle='#fff';ctx.fillRect(x-8,y-3.5,16,1.3);
+  ctx.fillStyle=cc;ctx.beginPath();ctx.moveTo(x+9.5,y-5);ctx.lineTo(x+14,y-1.5);ctx.lineTo(x+9.5,y);ctx.fill();
+  if(run&&f<.35){line([x-16,y-3],[x-10,y-3],'rgba(255,200,80,.9)',2);line([x-20,y-1.5],[x-12,y-1.5],'rgba(255,120,40,.7)',1.4)}
+  if(full){hd(-4,-7);hd2(2,-7)}
+ }else if(st==='inverted'||st==='floorless'||st==='flying'){
+  if(st==='inverted'){line([x-3,y-1],[x-3,y+3],'#333',1.4);line([x+3,y-1],[x+3,y+3],'#333',1.4);body(12,6,0,9,cc);
+   if(full){hd(-3,6);hd2(3,6)}line([x-3,y+9],[x-3,y+13],'#2f3144',1.6);line([x+3,y+9],[x+3,y+13],'#2f3144',1.6)}
+  else if(st==='floorless'){body(12,7,0,0,cc);if(full){hd(-3,-9);hd2(3,-9)}line([x-3,y],[x-3,y+4],'#2f3144',1.7);line([x+3,y],[x+3,y+4],'#2f3144',1.7);circle([x-3,y+4.5],1.1,'#fff');circle([x+3,y+4.5],1.1,'#fff')}
+  else{body(15,3.5,0,5,cc);line([x-5,y+2],[x-5,y+5],'#444',1.2);line([x+5,y+2],[x+5,y+5],'#444',1.2);
+   body(14,4,0,-1,cc);if(full){hd(6,-6);hd2(0,-6);hd(-6,-6)}line([x-8,y-2],[x-12,y-1],'#2f3144',1.5)}
+ }else if(st==='kiddie'){
+  ctx.fillStyle=cc;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y-4.5,4.6,0,6.2832);ctx.fill();ctx.stroke();
+  if(k===0){circle([x-1.6,y-6],1.1,'#fff');circle([x+1.6,y-6],1.1,'#fff');circle([x-1.6,y-6],.5,'#111');circle([x+1.6,y-6],.5,'#111');line([x-2,y-9],[x-3.5,y-12],'#555',1);line([x+2,y-9],[x+3.5,y-12],'#555',1)}
+  else if(full)hd(0,-9);
+ }else if(st==='mine'){
+  body(11,8,0,0,'#8d6e63');ctx.fillStyle=cc;ctx.fillRect(x-5.5,y-8,11,2);ctx.fillStyle='#5d4037';ctx.fillRect(x-5.5,y-3,11,1.3);
+  circle([x-4,y+.3],1.6,'#3e2723');circle([x+4,y+.3],1.6,'#3e2723');
+  if(full){hd(-2,-10);hd2(2.5,-10)}
+ }else if(st==='bob'){
+  body(14,6,0,0,cc);ctx.fillStyle=cc;ctx.beginPath();ctx.moveTo(x+7,y-6);ctx.lineTo(x+12,y-3);ctx.lineTo(x+7,y);ctx.fill();ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(x-6,y-5.5,12,1.5);
+  if(full){hd(-3,-8);hd2(2,-8)}
+ }else{
+  body(12,8,0,0,cc);
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-5,y-7.5,10,2);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-5,y-3,10,2);
+  if(full){hd(-2,-10);hd2(2.5,-10)}
  }
 }
 function drawGuest(g){
@@ -1781,12 +1853,12 @@ function render(t){
  items.push([dd(ENTR.x+.75,ENTR.y+.75),()=>drawGate(t)]);
  for(const st of S.staff)items.push([dd(st.x,st.y),()=>drawStaff(st)]);
  for(const g of S.guests){if(g.state==='riding')continue;items.push([dd(g.x+g.ox*.5,g.y+g.oy*.5),()=>drawGuest(g)]);if(g.say&&g.bt>0)items.push([1e5+dd(g.x,g.y),()=>drawBubble(g)])}
- if(gh&&gdef&&gdef.mode==='place'&&tool!=='station'){
+ if(gh&&gdef&&gdef.mode==='place'&&gdef.kind!=='station'){
   const rot=gdef.sym?0:curRot,[gw,gh2]=dims(gdef,rot);
   const fake={type:tool,def:gdef,kind:gdef.kind,x:gh.x,y:gh.y,w:gw,h:gh2,rot,ang:t,sw:0,state:'idle',riders:[],pieces:[],tiles:[],tv:gdef.tv};
   items.push([1e4,()=>{ctx.globalAlpha=.65;drawB(fake,t,true);ctx.globalAlpha=1}]);
- }else if(gh&&tool==='station'){
-  const fake={type:'coaster',def:DEFS.coaster,x:gh.x,y:gh.y,draft:true};
+ }else if(gh&&gdef&&gdef.kind==='station'){
+  const fake={type:'coaster',def:DEFS.coaster,x:gh.x,y:gh.y,draft:true,ct:gdef.ct};
   items.push([1e4,()=>{ctx.globalAlpha=.6;drawStation(fake,gh.x,gh.y);ctx.globalAlpha=1}]);
  }
  items.sort((a,b)=>a[0]-b[0]);
@@ -1986,7 +2058,7 @@ function buildItems(){
   card.dataset.id=id;
   if(!isUnl(id)){card.classList.add('locked');card.innerHTML='<div class="ic">🔒</div>'+d.name+'<div class="pr">Research</div>';card.onclick=()=>{toast('Research '+d.name+' first','bad');showMenu('research')};el.appendChild(card);continue}
   card.onclick=()=>{
-   if(id==='station'&&CB){tool='coaster_track';buildTabs();buildItems();showConfirm();return}
+   if(DEFS[id].kind==='station'&&CB){tool='coaster_track';buildTabs();buildItems();showConfirm();return}
    tool=id;panel='cat';gh=null;buildItems();showConfirm();buildTabs();
    if(DEFS[id].mode==='place')toast('Tap the map to position'+(DEFS[id].sym?'':', ⟳ to rotate')+', then press ✔ Build');
    else if(DEFS[id].kind==='path')toast('Drag across the map to lay path');
@@ -2034,7 +2106,7 @@ $('goalBox').onclick=()=>showMenu('goals');
 $('menuBtn').onclick=()=>showMenu('main');
 $('dayPill').onclick=()=>showMenu('weather');
 $('fbBtn').onclick=()=>showMenu('feedback');
-const rideName=b=>b.name||(b.type==='coaster'?'Roller Coaster':b.def.name);
+const rideName=b=>b.name||(b.type==='coaster'?CT(b).n:b.def.name);
 const cleanB=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,22);
 let POV=null;
 function startPov(b){
@@ -2079,12 +2151,12 @@ function showInfo(){
  if(!sel||sel.removed){p.style.display='none';return}
  p.style.display='block';
  const o=sel.kind==='office';
- $('inT').textContent=sel.def.icon+' '+(sel.type==='coaster'?'Roller Coaster':sel.def.name);
+ $('inT').textContent=sel.def.icon+' '+(sel.type==='coaster'?CT(sel).e+' '+CT(sel).n:sel.def.name);
  const nm=sel.kind==='ride'||sel.kind==='shop'||sel.kind==='toilet';
  $('inName').style.display=nm?'block':'none';if(nm&&document.activeElement!==$('inName'))$('inName').value=sel.name||'';
  $('inName').placeholder='Name this '+(sel.kind==='ride'?'ride':sel.kind==='shop'?'shop':'building');
  $('povI').style.display=sel.kind==='ride'&&!sel.draft?'inline-block':'none';
- {const cr=$('colRow');if(sel.type==='coaster'&&!sel.draft){cr.style.display='flex';cr.innerHTML='<span style="font-size:12px">Colour</span>'+COLS.map((c,i)=>'<button class="sw'+((sel.col||0)===i?' on':'')+'" data-c="'+i+'" style="background:'+c[1]+'"></button>').join('')}else cr.style.display='none'}
+ {const cr=$('colRow');if(sel.type==='coaster'&&!sel.draft){cr.style.display=CT(sel).col?'none':'flex';cr.innerHTML='<span style="font-size:12px">Colour</span>'+COLS.map((c,i)=>'<button class="sw'+((sel.col||0)===i?' on':'')+'" data-c="'+i+'" style="background:'+c[1]+'"></button>').join('')}else cr.style.display='none'}
  const hasPrice=sel.kind==='ride'||sel.kind==='shop'||o;
  $('inPriceRow').style.display=hasPrice?'flex':'none';
  $('inPL').textContent=o?'Entry ticket':'Price';
@@ -2215,7 +2287,7 @@ function serialise(){
  const paths=[],pst=[];for(let i=0;i<N*N;i++)if(S.ground[i]===1){paths.push(i);pst.push(S.pst[i])}
  let money=S.money;if(CB)money+=CB.draft.cost;
  return JSON.stringify({v:3,n:N,land:Array.from(S.land).join(''),unl:S.unl,res:S.res,staff:S.staff.map(x=>x.type),name:S.name,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
-  req:S.req,stk:S.stk,fl:S.fl,rk:S.rank,th:(()=>{const a=[];for(let i=0;i<N*N;i++)if(S.theme[i])a.push(i,S.theme[i]);return a})(),wx:S.wx,wxN:S.wxN,blds:S.blds.filter(b=>!b.draft).map(b=>({col:b.col,name:b.name,type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
+  req:S.req,stk:S.stk,fl:S.fl,rk:S.rank,th:(()=>{const a=[];for(let i=0;i<N*N;i++)if(S.theme[i])a.push(i,S.theme[i]);return a})(),wx:S.wx,wxN:S.wxN,blds:S.blds.filter(b=>!b.draft).map(b=>({col:b.col,ct:b.ct,name:b.name,type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
 }
 function save(){try{if(!S)return;const s=serialise();if(window.Android&&Android.save)Android.save(s);else localStorage.setItem('coasterpark2',s)}catch(e){}}
 function load(){
@@ -2239,7 +2311,7 @@ function load(){
   if(o.ch)S.ch=o.ch;else S.ch=CHS.map(c=>({t:0,sd:S.day,sv:c.val()}));
   for(const d of o.blds){
    if(!DEFS[d.type])continue;
-   const p={col:d.col||0,name:d.name?cleanB(d.name):undefined,price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
+   const p={col:d.col||0,ct:CTYPES[d.ct]?d.ct:'classic',name:d.name?cleanB(d.name):undefined,price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
    if(d.type==='coaster'){
     p.exc=d.exc;p.int=d.int;p.dur=d.dur;p.cap=d.cap;p.pieces=d.pieces;
     p.tiles=[[d.x,d.y],...d.pieces.map(q=>[q.x,q.y])];p.acc=[[d.x,d.y]];
