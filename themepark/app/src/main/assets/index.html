@@ -135,7 +135,7 @@ const N=40, DAY=80, ZS=14, MAXG=300;
 const ENTR={x:20,y:N-1};
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const $=id=>document.getElementById(id);
-const canvas=$('c'),ctx=canvas.getContext('2d');
+const canvas=$('c');let ctx=canvas.getContext('2d',{alpha:false});const MAINCTX=ctx;
 let W=0,H=0,dpr=1;
 const cam={x:0,y:0,z:1};
 let S=null,panel='hint',tool=null,sel=null,CB=null,gh=null,speed=1,tab='paths',menuOpen=false,hudT=0,saveT=0,curRot=0,advT=0,advMsg='',advShown=0,ROT=null,VR=0;
@@ -303,7 +303,7 @@ function doPaint(id,x,y){
  }
  const def=DEFS[id];
  if(def.kind==='path'){
-  if(S.ground[i]===1&&S.pst[i]!==def.style&&!S.occ[i]){if(spend(def.cost)){S.pst[i]=def.style}}
+  if(S.ground[i]===1&&S.pst[i]!==def.style&&!S.occ[i]){if(spend(def.cost)){S.pst[i]=def.style;S.ver++}}
   else if(S.ground[i]===0&&!S.occ[i]){if(spend(def.cost)){S.ground[i]=1;S.pst[i]=def.style;S.ver++;}}
   return;
  }
@@ -1296,6 +1296,28 @@ function drawOcean(t){
  ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
 }
 
+/* ---------- cached ground layer (keeps the per-frame work small, avoids GPU glitches) ---------- */
+const GSC=1.5,GOX=N*32+48,GOY=64,GW=Math.round((N*64+96)*GSC),GH=Math.round((N*32+110)*GSC);
+let GCV=null,GKEY='',GREF=null,GFAIL=false;
+function groundLayer(){
+ if(GFAIL)return null;
+ const key=S.ver+':'+VR;
+ if(GCV&&GREF===S&&GKEY===key)return GCV;
+ try{
+  if(!GCV){GCV=document.createElement('canvas');GCV.width=GW;GCV.height=GH}
+  const g=GCV.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,GW,GH);
+  g.setTransform(GSC,0,0,GSC,GOX*GSC,GOY*GSC);g.lineJoin='round';
+  ctx=g;
+  try{
+   poly([P(0,0,0),P(N,0,0),P(N,N,0),P(0,N,0)],'rgb(112,188,74)');
+   for(const [,x,y] of tileOrder()){
+    const gv=S.ground[idx(x,y)];
+    if(gv===1)drawPath(x,y);else if(gv!==2)drawGrass(x,y);
+   }
+  }finally{ctx=MAINCTX}
+  GKEY=key;GREF=S;return GCV;
+ }catch(e){ctx=MAINCTX;GFAIL=true;return null}
+}
 /* ---------- render ---------- */
 function render(t){
  drawOcean(t);
@@ -1314,9 +1336,12 @@ function render(t){
   }
   poly([P(0,0,0),P(N,0,0),P(N,N,0),P(0,N,0)],'rgb(112,188,74)');}
  const vx0=-cam.x/cam.z-80,vx1=(W-cam.x)/cam.z+80,vy0=-cam.y/cam.z-120,vy1=(H-cam.y)/cam.z+60;
+ const GL=groundLayer();
+ if(GL)ctx.drawImage(GL,-GOX,-GOY,GW/GSC,GH/GSC);
  for(const [,x,y] of tileOrder()){
-  const c=P(x+.5,y+.5,0);if(c[0]<vx0||c[0]>vx1||c[1]<vy0||c[1]>vy1)continue;
   const gv=S.ground[idx(x,y)];
+  if(GL&&gv!==2)continue;
+  const c=P(x+.5,y+.5,0);if(c[0]<vx0||c[0]>vx1||c[1]<vy0||c[1]>vy1)continue;
   if(gv===1)drawPath(x,y);
   else if(gv===2)drawWater(x,y,t);
   else drawGrass(x,y);
