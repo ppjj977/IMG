@@ -140,6 +140,7 @@ body.pov #goalBox,body.pov #adv{display:none!important}
   <span id="cbT"></span>
   <div class="cbrow"><button id="dz2">⤴ Steep up</button><button id="dz1">▲ Climb</button><button id="dz0">━ Level</button><button id="dz-1">▼ Drop</button><button id="dz-2">⤵ Steep drop</button></div>
   <div class="cbrow"><button id="elLoop">🔄 Loop</button><button id="elCork">🌀 Corkscrew</button><button id="elBarrel">🔁 Barrel roll</button></div>
+  <div class="cbrow" id="cbSp"></div>
   <div class="cbrow"><button id="cbUndo">↩ Undo</button><button id="cbCancel">✖ Cancel</button></div>
   <div id="cbHint"></div>
 </div>
@@ -174,19 +175,34 @@ function newLand(){const a=new Uint8Array(NP*NP);for(let py=17;py<NP;py++)for(le
 const owned=(x,y)=>S.land[((y/PS)|0)*NP+((x/PS)|0)]===1;
 const CTYPES={
  classic:{n:'Classic Coaster',e:'🎢',st:500,d:'The all rounder. Chain lift hills, big drops and every inversion.',maxH:50,inv:1,cap:12,cars:4},
- wood:{n:'Wooden Coaster',e:'🪵',st:400,d:'Rattly timber track with lots of airtime. Cheap, but no inversions and max height 30.',maxH:30,inv:0,pm:.8,ex:.7,ixm:.9,cap:14,cars:4,col:['#5c3a0b','#a9713a','#e0b27a'],sup:['#7b5a2e','#a9824d']},
- mine:{n:'Mine Train',e:'⛏️',st:350,d:'A gentle runaway mine cart ride. Cheap and great for families. Max height 20.',maxH:20,inv:0,pm:.75,xm:.85,ex:.4,ixm:.55,cap:14,cars:5,col:['#4e342e','#8d6e63','#d7ccc8'],sup:['#6d4c41','#a1887f']},
- kiddie:{n:'Kiddie Coaster',e:'🐛',st:250,d:'A tiny caterpillar coaster for little guests. Very cheap, very gentle. Max height 6.',maxH:6,inv:0,pm:.5,xm:.55,ex:.2,ixm:.25,cap:10,cars:6},
- bob:{n:'Bobsled Coaster',e:'🛷',st:450,res:400,d:'Slides down a twisting tube track. No inversions. Max height 15.',maxH:15,inv:0,pm:.8,ex:.6,ixm:.8,cap:8,cars:3,sp:.9},
- spin:{n:'Spinning Coaster',e:'🌀',st:650,res:500,d:'Round cars spin as they roll, so every ride is different. No inversions. Max height 30.',maxH:30,inv:0,ex:.9,ixm:.85,cap:8,cars:4,sp:1.12},
- wing:{n:'Wing Coaster',e:'🪽',st:1000,res:900,d:'Riders sit on the sides of the track with nothing above or below them. Max height 40.',maxH:40,inv:1,ex:.9,ix:.4,ib:1.2,cap:12,cars:4},
- dive:{n:'Dive Coaster',e:'🔻',st:1100,res:1100,d:'The train hangs over a vertical drop, then plunges. Steep drops are worth double. Max height 45.',maxH:45,inv:1,dm:2,ex:.7,ix:.5,cap:12,cars:3},
- launch:{n:'Launch Coaster',e:'🚀',st:1300,res:1300,d:'Blasts off with a super fast launch. Inversions need no big hill first.',maxH:50,inv:1,ln:2,pm:1.1,ex:1.1,ix:.6,cap:10,cars:3,sp:.8},
- inverted:{n:'Inverted Coaster',e:'🙃',st:1200,res:1500,d:'Riders hang below the track with feet dangling. Inversions are extra thrilling.',maxH:50,inv:1,ex:.8,ix:.5,ib:1.15,cap:12,cars:4},
- floorless:{n:'Floorless Coaster',e:'🦶',st:1250,res:1700,d:'No floor under the riders. Terrifying and exciting.',maxH:50,inv:1,ex:.7,ix:.45,ib:1.1,cap:12,cars:4},
- flying:{n:'Flying Coaster',e:'🦸',st:1500,res:2000,d:'Riders lie face down like superheroes. The most thrilling inversions of all.',maxH:50,inv:1,ex:1.1,ix:.8,ib:1.25,cap:10,cars:4},
- water:{n:'Water Coaster',e:'🌊',st:1400,res:1000,d:'Boats plunge into big splashdowns. Very popular in hot weather and quiet when it is cold. No inversions. Max height 35.',maxH:35,inv:0,ex:.9,ix:.35,cap:10,cars:3,col:['#0b3d6b','#1c7ed6','#a5d8ff'],sup:['#1971c2','#4dabf7']},
- giga:{n:'Giga Coaster',e:'🏔️',st:2000,res:2400,d:'A monster hyper coaster. Height pays off hugely. Costs a lot of track.',maxH:50,inv:1,pm:1.3,hm:1.5,ex:.5,cap:16,cars:4}
+ wood:{spk:['camel'],n:'Wooden Coaster',e:'🪵',st:400,d:'Rattly timber track with lots of airtime. Cheap, but no inversions and max height 30.',maxH:30,inv:0,pm:.8,ex:.7,ixm:.9,cap:14,cars:4,col:['#5c3a0b','#a9713a','#e0b27a'],sup:['#7b5a2e','#a9824d']},
+ mine:{spk:['tunnel'],n:'Mine Train',e:'⛏️',st:350,d:'A gentle runaway mine cart ride. Cheap and great for families. Max height 20.',maxH:20,inv:0,pm:.75,xm:.85,ex:.4,ixm:.55,cap:14,cars:5,col:['#4e342e','#8d6e63','#d7ccc8'],sup:['#6d4c41','#a1887f']},
+ kiddie:{spk:['hop'],n:'Kiddie Coaster',e:'🐛',st:250,d:'A tiny caterpillar coaster for little guests. Very cheap, very gentle. Max height 6.',maxH:6,inv:0,pm:.5,xm:.55,ex:.2,ixm:.25,cap:10,cars:6},
+ bob:{spk:['helix'],n:'Bobsled Coaster',e:'🛷',st:450,res:400,d:'Slides down a twisting tube track. No inversions. Max height 15.',maxH:15,inv:0,pm:.8,ex:.6,ixm:.8,cap:8,cars:3,sp:.9},
+ spin:{spk:['spinzone'],n:'Spinning Coaster',e:'🌀',st:650,res:500,d:'Round cars spin as they roll, so every ride is different. No inversions. Max height 30.',maxH:30,inv:0,ex:.9,ixm:.85,cap:8,cars:4,sp:1.12},
+ wing:{spk:['wingover'],n:'Wing Coaster',e:'🪽',st:1000,res:900,d:'Riders sit on the sides of the track with nothing above or below them. Max height 40.',maxH:40,inv:1,ex:.9,ix:.4,ib:1.2,cap:12,cars:4},
+ dive:{spk:['vdrop'],n:'Dive Coaster',e:'🔻',st:1100,res:1100,d:'The train hangs over a vertical drop, then plunges. Steep drops are worth double. Max height 45.',maxH:45,inv:1,dm:2,ex:.7,ix:.5,cap:12,cars:3},
+ launch:{spk:['launchtrk'],n:'Launch Coaster',e:'🚀',st:1300,res:1300,d:'Blasts off with a super fast launch. Inversions need no big hill first.',maxH:50,inv:1,ln:2,pm:1.1,ex:1.1,ix:.6,cap:10,cars:3,sp:.8},
+ inverted:{spk:['heartline'],n:'Inverted Coaster',e:'🙃',st:1200,res:1500,d:'Riders hang below the track with feet dangling. Inversions are extra thrilling.',maxH:50,inv:1,ex:.8,ix:.5,ib:1.15,cap:12,cars:4},
+ floorless:{spk:['cobra'],n:'Floorless Coaster',e:'🦶',st:1250,res:1700,d:'No floor under the riders. Terrifying and exciting.',maxH:50,inv:1,ex:.7,ix:.45,ib:1.1,cap:12,cars:4},
+ flying:{spk:['pretzel'],n:'Flying Coaster',e:'🦸',st:1500,res:2000,d:'Riders lie face down like superheroes. The most thrilling inversions of all.',maxH:50,inv:1,ex:1.1,ix:.8,ib:1.25,cap:10,cars:4},
+ water:{spk:['splash'],n:'Water Coaster',e:'🌊',st:1400,res:1000,d:'Boats plunge into big splashdowns. Very popular in hot weather and quiet when it is cold. No inversions. Max height 35.',maxH:35,inv:0,ex:.9,ix:.35,cap:10,cars:3,col:['#0b3d6b','#1c7ed6','#a5d8ff'],sup:['#1971c2','#4dabf7']},
+ giga:{spk:['tophat'],n:'Giga Coaster',e:'🏔️',st:2000,res:2400,d:'A monster hyper coaster. Height pays off hugely. Costs a lot of track.',maxH:50,inv:1,pm:1.3,hm:1.5,ex:.5,cap:16,cars:4}
+};
+const SPC={
+ camel:{name:'Camelback Hill',e:'🐫',cost:120,e1:.8,i1:.3,need:0,d:'A floaty hill that lifts riders out of their seats.'},
+ hop:{name:'Bunny Hop',e:'🐰',cost:60,e1:.3,i1:.05,need:0,d:'A tiny hop. Gentle and fun.'},
+ tunnel:{name:'Mine Tunnel',e:'⛏️',cost:140,e1:.5,i1:.1,need:0,d:'A dark rocky tunnel for the train to rattle through.'},
+ helix:{name:'Bobsled Helix',e:'🌀',cost:160,e1:.7,i1:.25,need:0,d:'A tight banked spiral.'},
+ spinzone:{name:'Spin Zone',e:'🔄',cost:150,e1:.8,i1:.3,need:0,d:'A flat stretch where the cars spin wildly.'},
+ wingover:{name:'Wing Over',e:'🪽',cost:190,e1:1,i1:.5,need:0,d:'A sweeping roll that swings riders out over the side.'},
+ vdrop:{name:'Vertical Drop',e:'🔻',cost:260,e1:1.3,i1:.8,need:0,d:'The train hangs, then drops straight down 4 levels. Needs height 3 or more.'},
+ launchtrk:{name:'Launch Track',e:'⚡',cost:240,e1:.7,i1:.4,need:0,d:'A magnetic launch section that blasts the train forward.'},
+ heartline:{name:'Heartline Roll',e:'🙃',cost:170,e1:.9,i1:.5,need:0,d:'A tight roll around the riders themselves.'},
+ cobra:{name:'Cobra Roll',e:'🐍',cost:210,e1:1.1,i1:.6,need:1,d:'A double twist that flips riders twice. Needs 1 level of speed.'},
+ pretzel:{name:'Pretzel Loop',e:'🥨',cost:260,e1:1.3,i1:.8,need:2,d:'A giant twisting loop. Needs 2 levels of speed.'},
+ splash:{name:'Splashdown Pool',e:'🌊',cost:150,e1:.9,i1:.3,need:0,d:'The boats skid through a big splash pool.'},
+ tophat:{name:'Top Hat Spike',e:'🎩',cost:300,e1:1.5,i1:.9,need:2,d:'A huge vertical spike straight up and over. Needs 2 levels of speed.'}
 };
 const CT=b=>CTYPES[b.ct]||CTYPES.classic;
 /* ---------- ride themes ---------- */
@@ -479,7 +495,7 @@ function placeAt(id,x,y){
   b.cap=CT(b).cap;
   CB={draft:b,dz:0,el:null};
   tool='coaster_track';tab='coaster';panel='cat';gh=null;updateCB();buildTabs();buildItems();showConfirm();
-  toast(CT(b).e+' '+CT(b).n+': '+CT(b).d+' Tap an adjacent tile to start laying track.','good');
+  toast(CT(b).e+' '+CT(b).n+': '+CT(b).d+((CT(b).spk||[]).length?' Special track: '+CT(b).spk.map(k=>SPC[k].name).join(', ')+'.':'')+' Tap an adjacent tile to start laying track.','good');
   return true;
  }
  if(!spend(def.cost))return false;
@@ -517,7 +533,13 @@ function trackTap(x,y){
  if(!owned(x,y)){toast('You need to buy this land first (🏞️ Land)','bad');return}
  if(S.ground[i]!==0||S.occ[i]){toast('That tile is blocked','bad');return}
  let z,type=null,c;const ct=CT(b),PM=ct.pm||1;
- if(CB.el){
+ if(CB.el&&SPC[CB.el]){
+  const e=SPC[CB.el];
+  if(!(ct.spk||[]).includes(CB.el)){toast('A '+ct.n+' cannot use '+e.name,'bad');CB.el=null;updateCB();return}
+  if(e.need&&cbSpeed()+(ct.ln||0)<e.need){toast('The train needs more speed! Drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
+  z=h.z;if(CB.el==='vdrop'){if(h.z<3){toast('Build a hill first: a vertical drop needs height 3 or more','bad');return}z=Math.max(0,h.z-4)}
+  type=CB.el;c=Math.round(pieceCost(z)*PM)+e.cost;
+ }else if(CB.el){
   const e=EL[CB.el];
   if(!ct.inv){toast('A '+ct.n+' cannot do inversions','bad');CB.el=null;updateCB();return}
   if(!isUnl(CB.el)){toast('Research '+e.name+' first (🔬 Research)','bad');CB.el=null;updateCB();return}
@@ -526,7 +548,7 @@ function trackTap(x,y){
  }else{z=clamp(h.z+CB.dz,0,ct.maxH);if(h.z+CB.dz>ct.maxH)toast('Maximum height for a '+ct.n+' is '+ct.maxH,'bad');c=Math.round(pieceCost(z)*PM)+(Math.abs(CB.dz)===2?20:0)}
  if(!spend(c))return;
  b.pieces.push({x,y,z,c,t:type});b.tiles.push([x,y]);S.occ[i]=b;b.cost+=c;S.ver++;
- if(type){toast('🎢 '+EL[type].name+' added!','good');CB.el=null;CB.dz=0}
+ if(type){toast((SPC[type]?SPC[type].e:'🎢')+' '+(SPC[type]||EL[type]).name+' added!','good');CB.el=null;CB.dz=0}
  updateCB();
 }
 function cbUndo(){
@@ -549,6 +571,7 @@ function finishCoaster(){
  const L=P.length+1;
  b.exc=+clamp((1.5+L*0.11+drops*0.4+hz*0.5+turns*0.12+(nL*1.3+nC*1+nB*.9)*(ct.ib||1)+(variety>=2?.5:0))*(ct.xm||1)+(ct.ex||0),1,10).toFixed(1);
  b.int=+clamp((0.6+hz*0.55+drops*0.18+turns*0.1+nL*.9+nC*.7+nB*.6)*(ct.ixm||1)+(ct.ix||0),0.5,10).toFixed(1);
+ {const cnt={};for(const q of P)if(SPC[q.t])cnt[q.t]=(cnt[q.t]||0)+1;let se=0,si=0,kinds=0;for(const k in cnt){const m=Math.min(cnt[k],3);se+=SPC[k].e1*m*.55;si+=SPC[k].i1*m*.55;kinds++}if(kinds>1){se+=.3}b.exc=+clamp(b.exc+se,1,10).toFixed(1);b.int=+clamp(b.int+si,.5,10).toFixed(1);b.spc=cnt}
  b.cap=ct.cap||12;
  b.draft=false;b.state='idle';b.t=0;b._sk=null;
  b.dur=clamp(Math.round(buildSamples(b).T*0.9*(ct.sp||1)),12,70);
@@ -566,7 +589,9 @@ function updateCB(){
  $('cbT').textContent=CT(b).e+' '+CT(b).n+': '+b.pieces.length+' pieces, $'+b.cost+(b.pieces.length>=7?'  (tap the station to finish)':'');
  for(const d of [2,1,0,-1,-2])$('dz'+d).classList.toggle('on',!CB.el&&CB.dz===d);
  for(const k in EL){const e=EL[k],btn=$(e.btn);btn.classList.toggle('on',CB.el===k);btn.textContent=({loop:'🔄 Loop',cork:'🌀 Corkscrew',barrel:'🔁 Barrel roll'})[k]+' $'+e.cost;btn.style.opacity=(CT(b).inv&&sp+(CT(b).ln||0)>=e.need&&isUnl(k))?1:.4;if(!isUnl(k))btn.textContent='🔒 '+e.name}
- $('cbHint').textContent=CB.el?'Now tap a glowing tile to place the '+EL[CB.el].name.toLowerCase()+'.':('Max height '+CT(b).maxH+'. '+(!CT(b).inv?'No inversions on this type.':CT(b).ln?'Launched: inversions need no hill first.':sp>=1?'Speed: '+sp+' levels of drop. Loops need 2, corkscrews and rolls need 1.':'Inversions need speed: climb with ▲ then drop with ▼ first.'));
+ for(const k in EL)$(EL[k].btn).style.display=CT(b).inv?'':'none';
+ {const bx=$('cbSp');bx.style.display=(CT(b).spk||[]).length?'flex':'none';bx.innerHTML=(CT(b).spk||[]).map(k=>'<button data-k="'+k+'" class="'+(CB.el===k?'on':'')+'" style="border-color:#ffd43b">'+SPC[k].e+' '+SPC[k].name+' $'+SPC[k].cost+'</button>').join('')}
+ $('cbHint').textContent=CB.el?'Now tap a glowing tile to place the '+(EL[CB.el]||SPC[CB.el]).name.toLowerCase()+'.':('Max height '+CT(b).maxH+'. '+(!CT(b).inv?'No inversions on this type.':CT(b).ln?'Launched: inversions need no hill first.':sp>=1?'Speed: '+sp+' levels of drop. Loops need 2, corkscrews and rolls need 1.':'Inversions need speed: climb with ▲ then drop with ▼ first.'));
 }
 
 /* ---------- guests ---------- */
@@ -1273,6 +1298,7 @@ const TIPS=[
   'There are 13 coaster types in the Coaster tab: wooden, mine train, kiddie, bobsled, spinning, wing, dive, launch, inverted, floorless, flying and giga. Research unlocks the fancy ones.',
   'After you build a ride the game asks for a theme. There are 35 themes, like Alien Invasion, Halloween, Jungle and Wild West. A theme adds scenery around the ride and along the track, and gives extra excitement. A ⭐ means the theme is a perfect fit for that ride. Tap a ride and press 🎭 Theme to change it later.',
   'Water rides (💦 Splash Pad, 🪵 Log Flume, 🛶 River Rapids, 🌊 Water Coaster) are packed in hot weather and nearly empty in winter. Guests who get soaked in the cold get grumpy!',
+  'Every coaster type has its own special track piece in the coaster panel: Launch Track, Vertical Drop for dive coasters, Camelback Hill for wooden, Top Hat Spike for giga and more. Wooden, kiddie, mine train, bobsled, spinning and water coasters cannot go upside down, so they have no loops.',
   'Launch coasters can do loops without a big hill first. Dive coasters love steep drops. Kiddie and mine train coasters are gentle and perfect for little guests.',
   'Taller coasters with more drops are more exciting, but also more intense. Check both numbers.',
   'Rides break down sometimes 🔧. Tap the ride and press Repair to fix it quickly, or wait for the mechanic.',
@@ -1672,7 +1698,7 @@ function buildSamples(b){
  const key=b.pieces.length+':'+last+':'+b.draft;
  if(b._sk===key&&b._sm)return b._sm;
  const sm=[{x:b.x+.5,y:b.y+.5,z:0,roll:0,sup:false}];
- let px=b.x,py=b.y;
+ let px=b.x,py=b.y,pz=0;
  for(const p of b.pieces){
   const cx=p.x+.5,cy=p.y+.5,z=p.z*ZS,dx=p.x-px,dy=p.y-py,nx=-dy,ny=dx;
   if(p.t==='loop'){
@@ -1684,8 +1710,27 @@ function buildSamples(b){
   }else if(p.t==='barrel'){
    for(let k=0;k<=16;k++){const u=k/16,f=u*6.2832,al=u-.5;
     sm.push({x:cx+dx*al,y:cy+dy*al,z:z+6,roll:f,nx,ny,fix:true,rho:.14,sup:k===8})}
+  }else if(p.t==='camel'||p.t==='hop'){
+   const amp=p.t==='camel'?1.3:.6;for(let k=0;k<=12;k++){const u=k/12,al=u-.5;sm.push({x:cx+dx*al,y:cy+dy*al,z:z+ZS*amp*Math.sin(Math.PI*u),roll:0,nx,ny,fix:true,sup:k===6})}
+  }else if(p.t==='tophat'){
+   for(let k=0;k<=24;k++){const u=k/24,al=(u-.5)*.2,lat=u<.5?-.11:.11;sm.push({x:cx+dx*al+nx*lat,y:cy+dy*al+ny*lat,z:z+ZS*6*Math.pow(Math.sin(Math.PI*u),.7),roll:0,nx,ny,fix:true,sup:k===0})}
+  }else if(p.t==='vdrop'){
+   for(let k=0;k<=10;k++){const u=k/10;sm.push({x:cx+dx*(-.1+.2*u),y:cy+dy*(-.1+.2*u),z:pz*ZS+(z-pz*ZS)*u,roll:0,nx,ny,fix:true,sup:k===0})}
+  }else if(p.t==='launchtrk'||p.t==='spinzone'||p.t==='tunnel'||p.t==='splash'){
+   const fl=p.t==='launchtrk'?'ls':p.t==='spinzone'?'sz':p.t==='tunnel'?'tn':'spl';
+   for(let k=0;k<=6;k++){const u=k/6,al=u-.5;const o={x:cx+dx*al,y:cy+dy*al,z,roll:0,nx,ny,fix:true,sup:k===3};o[fl]=true;sm.push(o)}
+  }else if(p.t==='helix'){
+   for(let k=0;k<=24;k++){const f=k/24*6.2832;sm.push({x:cx+(-dx*Math.cos(f)+nx*Math.sin(f))*.3,y:cy+(-dy*Math.cos(f)+ny*Math.sin(f))*.3,z:z-ZS*.3*(k/24),roll:.55,nx:-dx*Math.sin(f)-nx*Math.cos(f)||nx,ny:-dy*Math.sin(f)-ny*Math.cos(f)||ny,fix:true,sup:k===0})}
+  }else if(p.t==='wingover'){
+   for(let k=0;k<=18;k++){const u=k/18,f=u*6.2832,al=u-.5,lat=.35*Math.sin(Math.PI*u);sm.push({x:cx+dx*al+nx*lat,y:cy+dy*al+ny*lat,z:z+10*(1-Math.cos(f)),roll:f,nx,ny,fix:true,sup:k===9})}
+  }else if(p.t==='heartline'){
+   for(let k=0;k<=16;k++){const u=k/16,f=u*6.2832,al=u-.5;sm.push({x:cx+dx*al,y:cy+dy*al,z:z+4,roll:f,nx,ny,fix:true,rho:.05,sup:k===8})}
+  }else if(p.t==='cobra'){
+   for(let k=0;k<=26;k++){const u=k/26,f=u*12.566,al=u-.5,lat=.25*Math.sin(f);sm.push({x:cx+dx*al+nx*lat,y:cy+dy*al+ny*lat,z:z+ZS*1.6*(1-Math.cos(f/2))/2*2,roll:f,nx,ny,fix:true,sup:k===13})}
+  }else if(p.t==='pretzel'){
+   for(let k=0;k<=32;k++){const u=k/32,f=u*6.2832,fw=.6*Math.sin(f),lat=.3*Math.sin(Math.PI*u);sm.push({x:cx+dx*fw+nx*lat,y:cy+dy*fw+ny*lat,z:z+36*(1-Math.cos(f)),roll:f*.5,nx,ny,fix:true,sup:k===0})}
   }else sm.push({x:cx,y:cy,z,roll:0,sup:true});
-  px=p.x;py=p.y;
+  px=p.x;py=p.y;pz=p.z;
  }
  const n=sm.length;
  for(let i=0;i<n;i++){const s=sm[i];if(s.fix)continue;
@@ -1788,8 +1833,18 @@ function queueCoaster(b,items,t){
     ctx.lineCap='round'}
    if(K.rail){line(ra[0],rc[0],K.rc||colB,K.rail);line(ra[1],rc[1],K.rc||colB,K.rail);
     line([ra[0][0],ra[0][1]-.8],[rc[0][0],rc[0][1]-.8],colC,.8)}
+   if(a.ls&&c.ls){ctx.setLineDash([2,2]);line([A[0],A[1]+2],[C[0],C[1]+2],'#4cf3ff',2.6);ctx.setLineDash([]);line(ra[0],rc[0],'#b8fbff',1.1);line(ra[1],rc[1],'#b8fbff',1.1)}
+   if(a.sz&&c.sz){ctx.setLineDash([3,3]);line([A[0],A[1]+2],[C[0],C[1]+2],'#ff4fd8',2.4);ctx.setLineDash([])}
+   if(a.spl&&c.spl){line([A[0],A[1]+4],[C[0],C[1]+4],'#74c0fc',3.2)}
    if(c.z>a.z+.5&&!a.fix){ctx.setLineDash([2,3]);line([A[0],A[1]+1],[C[0],C[1]+1],'#ffe08a',1.4);ctx.setLineDash([])}
    ctx.lineCap='butt';}]);
+ }
+ for(const q of b.pieces){
+  if(!q.t||!SPC[q.t])continue;
+  const zz=q.z*ZS;
+  if(q.t==='tunnel')items.push([dd(q.x+.5,q.y+.5)+.15,()=>{bx(q.x+.02,q.y+.02,.96,.96,0,zz+13,'#7a6a58');quad(q.x+.1,q.y+.1,q.x+.9,q.y+.9,zz+13,'#6a5a48');emoji('⛏️',P(q.x+.5,q.y+.5,zz+22),12)}]);
+  else if(q.t==='splash')items.push([dd(q.x+.5,q.y+.5)-.3,()=>{tileDia(q.x,q.y,'rgba(77,171,247,.9)',.9);const w=P(q.x+.5,q.y+.5,1);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(w[0],w[1],14+Math.sin(t*3)*2,6.5,0,0,6.2832);ctx.stroke()}]);
+  else items.push([dd(q.x+.5,q.y+.5)+.3,()=>{const w=P(q.x+.5,q.y+.5,Math.max(zz,q.t==='vdrop'?zz+ZS*4:zz)+22);emoji(SPC[q.t].e,[w[0],w[1]+Math.sin(t*2.5+q.x)*1.5],13)}]);
  }
  if(draft){const h=sm[n-1];items.push([dep(h)+.5,()=>{const p=P(h.x,h.y,h.z+2);ctx.strokeStyle='#ffd43b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p[0],p[1]-3,8+Math.sin(t*6)*1.5,0,6.2832);ctx.stroke()}]);return}
  const stl=CT(b),nc=stl.cars||4,T=sm.T,sp=.9,Dd=T+sp*(nc-1),f=b.state==='running'?b.t/b.dur:0,per=Math.ceil((b.cap||12)/nc);
@@ -2288,6 +2343,7 @@ function doRotateTool(){curRot=(curRot+1)%4;showConfirm();toast('Rotated '+(curR
 $('cfOk').onclick=()=>{if(tool&&gh){placeAt(tool,gh.x,gh.y);showConfirm();buildItems();}};
 $('cfNo').onclick=()=>{gh=null;showConfirm()};
 $('cfRot').onclick=doRotateTool;$('rotFloat').onclick=doRotateTool;
+$('cbSp').addEventListener('click',e=>{const bt=e.target.closest('[data-k]');if(bt&&CB){CB.el=CB.el===bt.dataset.k?null:bt.dataset.k;updateCB()}});
 for(const d of [2,1,0,-1,-2])$('dz'+d).onclick=()=>{if(CB){CB.dz=d;CB.el=null;updateCB()}};
 for(const k in EL)$(EL[k].btn).onclick=()=>{if(CB){CB.el=CB.el===k?null:k;updateCB()}};
 $('cbUndo').onclick=cbUndo;$('cbCancel').onclick=cbCancel;
@@ -2388,6 +2444,7 @@ function refreshInfo(){
   const val=b.exc*1.8+1;
   if(b.type==='coaster'&&b.pieces){const c=k=>b.pieces.filter(p=>p.t===k).length;if(c('loop')+c('cork')+c('barrel'))h+='Inversions: '+c('loop')+' loop, '+c('cork')+' corkscrew, '+c('barrel')+' roll<br>'}
   if(isWet(b)){const wp=wetPop();h+='💦 Today: '+(wp>=2.5?'<b>Everyone wants a splash!</b>':wp>=0?'Fairly popular':wp>-3?'Quiet, a bit chilly':'Nearly deserted, it is freezing')+'<br>'}
+  if(b.spc){const ks=Object.keys(b.spc);if(ks.length)h+='Special track: '+ks.map(k=>SPC[k].e+' '+SPC[k].name+(b.spc[k]>1?' x'+b.spc[k]:'')).join(', ')+'<br>'}
   if(b.rt&&RT[b.rt])h+='<b>'+RT[b.rt].e+' '+RT[b.rt].n+' theme: +'+rtb(b).toFixed(1)+' excitement</b>'+(rtFit(b)?' (perfect fit!)':'')+'<br>';
   if(b.th)h+='<b>'+THEMES[b.th][0]+' '+THEMES[b.th][1]+' bonus: +'+b.tb.toFixed(1)+' excitement</b>'+(MATCH[b.type]===b.th?' (perfect match!)':'')+'<br>';
   h+='Excitement <b>'+b.exc+'</b><br>Intensity <b>'+b.int+'</b><br>Capacity '+b.cap+', ride time '+b.dur+'s<br>Riders now: '+b.riders.length+'<br>Runs: '+b.runs+'<br>Earned: <b>'+fmt(b.income)+'</b><br>';
