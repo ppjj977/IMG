@@ -148,8 +148,8 @@ body.pov #goalBox,body.pov #adv{display:none!important}
 <script>
 (()=>{
 'use strict';
-const N=70, N0=40, DAY=80, ZS=14, MAXG=500;
-const ENTR={x:N>>1,y:N-1};
+const N=125, N0=40, DAY=80, ZS=14, MAXG=500;
+const ENTR={x:60,y:N-1};
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const $=id=>document.getElementById(id);
 const canvas=$('c');let ctx=canvas.getContext('2d',{alpha:false});const MAINCTX=ctx;
@@ -169,7 +169,7 @@ const DIFF=[
 
 /* ---------- land, research, staff tables ---------- */
 const PS=5,NP=N/PS;
-function newLand(){const a=new Uint8Array(NP*NP);for(let py=8;py<NP;py++)for(let px=4;px<10;px++)a[py*NP+px]=1;return a}
+function newLand(){const a=new Uint8Array(NP*NP);for(let py=17;py<NP;py++)for(let px=8;px<16;px++)a[py*NP+px]=1;return a}
 const owned=(x,y)=>S.land[((y/PS)|0)*NP+((x/PS)|0)]===1;
 const RES={bumper:300,swings:400,ferris:600,haunted:700,pirate:1000,droptower:1600,loop:800,cork:1100,barrel:1100,
  pizza:250,candy:250,donut:250,icecream:300,smoothie:400,coffee:250,toilet2:400,info:200,firstaid:400,gift:500,
@@ -277,7 +277,8 @@ const dims=(def,rot)=>(rot&1)?[def.h,def.w]:[def.w,def.h];
 function baseWorld(){
  const g=new Uint8Array(N*N);
  const pond=(cx,cy,rx,ry)=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(x-cx)/rx,dy=(y-cy)/ry;if(dx*dx+dy*dy<=1)g[idx(x,y)]=2;}};
- pond(10,12,6,4.5);pond(56,16,5,6.5);pond(58,50,5,4);pond(24,40,4,3);pond(46,32,3,3.5);pond(12,52,4.5,3);pond(34,10,3,2.5);
+ pond(47,93,4,3);pond(72,95,3,4);pond(73,115,3,2.5);
+ pond(10,20,7,5);pond(105,18,8,6);pond(15,95,6,5);pond(110,70,7,6);pond(60,25,8,6);pond(100,43,6,4.5);pond(30,40,6,4);pond(85,28,5,5);pond(115,110,6,5);pond(8,60,5,6);pond(110,95,5,4);
  return g;
 }
 function newCh(){return [{t:0,sd:1,sv:0},{t:0,sd:1,sv:0}]}
@@ -286,15 +287,17 @@ function blankState(diff){
   ver:0,spawnT:2,floaters:[],ach:{},goal:0,fb:{},feed:[],fbNew:false,cnt:{toil:0,food:0,drink:0,atm:0,rides:0,sc:0},ch:newCh(),fair:3,connRides:0,excSum:0,avgHappy:50,
   stats:{inc:0,out:0,dayInc:0,dayOut:0,total:0,peak:0,refunds:0,dayRefunds:0,dayTickets:0},reach:null,reachT:0};
 }
+function scatterTrees(r,rc,nIn,nOut){
+ const put=(x,y)=>{if(!inb(x,y)||(Math.abs(x-ENTR.x)<=3&&y>N-12))return;if(S.ground[idx(x,y)]===0&&!S.occ[idx(x,y)])addB('tree',x,y,{tv:Math.floor(r()*4)})};
+ for(let i=0;i<nIn;i++)put(rc[0]+Math.floor(r()*(rc[2]-rc[0])),rc[1]+Math.floor(r()*(rc[3]-rc[1])));
+ for(let i=0,k=0;i<nOut&&k<nOut*6;k++){const x=Math.floor(r()*N),y=Math.floor(r()*N);if(x>=rc[0]&&x<rc[2]&&y>=rc[1]&&y<rc[3])continue;i++;put(x,y)}
+}
 function newGame(diff){
  if(typeof stopPov==="function")stopPov();
  S=blankState(diff);
  for(let y=N-1;y>=N-8;y--)S.ground[idx(ENTR.x,y)]=1;
  addB('office',ENTR.x+1,N-3,{fixed:true});
- const r=mulberry(1234);
- for(let i=0;i<230;i++){const x=Math.floor(r()*N),y=Math.floor(r()*N);
-  if(Math.abs(x-ENTR.x)<=3&&y>N-12)continue;
-  if(S.ground[idx(x,y)]===0&&!S.occ[idx(x,y)])addB('tree',x,y,{tv:Math.floor(r()*4)});}
+ scatterTrees(mulberry(1234),[40,85,80,125],70,420);
  CB=null;sel=null;gh=null;tool=null;panel='hint';curRot=0;selG=null;
  S.wx='sun';S.wxN=rollWx(0);
  centerCam();advMsg='';advShown=0;advT=0;
@@ -338,7 +341,7 @@ function earn(c,b,wx,wy){
 
 /* ---------- land buying ---------- */
 function plotCount(){let c=0;for(let i=0;i<S.land.length;i++)c+=S.land[i];return c}
-function plotCost(){return 500+200*Math.max(0,plotCount()-36)}
+function plotCost(){return 500+140*Math.max(0,plotCount()-64)}
 function plotOwned(px,py){return px>=0&&py>=0&&px<NP&&py<NP&&S.land[py*NP+px]===1}
 function buyPlot(x,y){
  if(!inb(x,y))return;const px=(x/PS)|0,py=(y/PS)|0;
@@ -976,7 +979,7 @@ const STK=[
  ['year','🗓️','A whole year','Play for 28 days.',()=>S.day>=29],
  ['staff5','👷','Dream team','Hire 5 staff.',()=>S.staff.length>=5],
  ['sci','🔬','Scientist','Research 5 things.',()=>Object.keys(S.unl).length>=5],
- ['land','🏞️','Landowner','Own 50 plots.',()=>plotCount()>=50],
+ ['land','🏞️','Landowner','Own 80 plots of land.',()=>plotCount()>=80],
  ['zone','🎨','Designer','Paint 40 zone tiles.',()=>themeTiles()>=40],
  ['fw','🎆','Fireworks night','See fireworks in your park.',()=>S.fl.fw],
  ['namer','✏️','Name giver','Name a ride.',()=>S.blds.some(b=>b.name)],
@@ -1848,7 +1851,7 @@ function clampCam(){
  cam.x=W/2-nx*cam.z;cam.y=H/2-ny*cam.z;
 }
 function zoomAt(cx,cy,nz){
- nz=clamp(nz,.2,2.6);const wx=(cx-cam.x)/cam.z,wy=(cy-cam.y)/cam.z;
+ nz=clamp(nz,.12,2.6);const wx=(cx-cam.x)/cam.z,wy=(cy-cam.y)/cam.z;
  cam.z=nz;cam.x=cx-wx*nz;cam.y=cy-wy*nz;clampCam();
 }
 function tileF(sx,sy,dz){
@@ -1924,7 +1927,7 @@ canvas.addEventListener('pointermove',e=>{
  if(pinch&&ptrs.size>=2){
   const [a,b]=[...ptrs.values()];
   const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
-  const nz=clamp(pinch.z*Math.max(d,30)/Math.max(pinch.d,30),.2,2.6);
+  const nz=clamp(pinch.z*Math.max(d,30)/Math.max(pinch.d,30),.12,2.6);
   const wx=(pinch.cx-pinch.mx)/pinch.z,wy=(pinch.cy-pinch.my)/pinch.z;
   cam.z=nz;cam.x=cx-wx*nz;cam.y=cy-wy*nz;clampCam();return;
  }
@@ -2220,18 +2223,18 @@ function load(){
  if(!s)return false;
  try{
   const o=JSON.parse(s);if(o.v!==2&&o.v!==3)return false;
-  const old=o.v===2,ox=old?(N-N0)>>1:0,oy=old?N-N0:0,sn=old?N0:o.n;
+  const sn=o.v===2?N0:o.n,old=sn!==N,ox=old?ENTR.x-(sn>>1):0,oy=old?N-sn:0;
   S=blankState(o.diff);
   Object.assign(S,{money:o.money,day:o.day,dayT:o.dayT,entry:o.entry,open:o.open,goal:o.goal,ach:o.ach||{}});
   Object.assign(S.stats,o.stats||{});
   o.paths.forEach((i,k)=>{const j=idx((i%sn)+ox,((i/sn)|0)+oy);S.ground[j]=1;S.pst[j]=o.pst[k]||0});
   if(o.name)S.name=String(o.name).slice(0,24);
-  if(o.land&&o.land.length===NP*NP)S.land=Uint8Array.from(o.land.split('').map(Number));else S.land.fill(1);
+  {const sp=sn/PS;if(o.land&&o.land.length===sp*sp){if(sn===N)S.land=Uint8Array.from(o.land.split('').map(Number));else{for(let q=0;q<o.land.length;q++)if(o.land[q]==='1'){const nx=(q%sp)+ox/PS,ny=((q/sp)|0)+oy/PS;if(nx>=0&&ny>=0&&nx<NP&&ny<NP)S.land[ny*NP+nx]=1}}}else if(o.v===3&&sn===N)S.land.fill(1);}
   if(o.unl)S.unl=o.unl;else for(const k in RES)S.unl[k]=1;
   if(o.res)S.res=Object.assign({cur:null,prog:0,lvl:1,pm:{}},o.res);
   S.hireQ=o.staff||[];
   if(o.req)S.req=o.req;if(o.stk)S.stk=o.stk;if(o.fl)S.fl=o.fl;if(o.rk)S.rank=o.rk;
-  if(o.th)for(let k=0;k+1<o.th.length;k+=2){const j=o.th[k];if(j>=0&&j<N*N)S.theme[j]=o.th[k+1]}
+  if(o.th)for(let k=0;k+1<o.th.length;k+=2){const j=o.th[k],jx=(j%sn)+ox,jy=((j/sn)|0)+oy;if(inb(jx,jy))S.theme[idx(jx,jy)]=o.th[k+1]}
   if(WX[o.wx])S.wx=o.wx;if(WX[o.wxN])S.wxN=o.wxN;
   if(o.ch)S.ch=o.ch;else S.ch=CHS.map(c=>({t:0,sd:S.day,sv:c.val()}));
   for(const d of o.blds){
@@ -2246,6 +2249,8 @@ function load(){
    addB(d.type,d.x,d.y,p);
   }
   if(!S.blds.some(b=>b.kind==='office'))addB('office',ENTR.x+1,N-3,{fixed:true});
+  for(const b of S.blds)for(const [tx,ty] of b.tiles)if(S.ground[idx(tx,ty)]===2)S.ground[idx(tx,ty)]=0;
+  if(old)scatterTrees(mulberry(99),[ox,oy,ox+sn,oy+sn],0,380);
   for(const t of (S.hireQ||[]))if(STAFF[t])hireStaff(t,true);S.hireQ=null;
   CB=null;sel=null;gh=null;centerCam();return true;
  }catch(e){console.log('load failed '+e.message);return false}
