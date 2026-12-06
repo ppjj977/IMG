@@ -702,6 +702,9 @@ function update(dt){
 /* ---------- goals ---------- */
 const cntKind=k=>S.blds.filter(b=>!b.draft&&b.kind===k).length;
 function pathCount(){let c=0;for(let i=0;i<N*N;i++)if(S.ground[i]===1)c++;return c}
+const coasters=()=>S.blds.filter(b=>b.type==='coaster'&&!b.draft);
+const coasterH=()=>Math.max(0,...coasters().map(b=>Math.max(0,...b.pieces.map(q=>q.z))));
+const rideTypes=()=>new Set(S.blds.filter(b=>!b.draft&&b.kind==='ride'&&b.type!=='coaster').map(b=>b.type)).size+(coasters().length?1:0);
 const GOALS=[
  {t:'Lay 12 new path tiles',n:12,v:()=>pathCount()-8,r:300},
  {t:'Build your first ride',n:1,v:()=>cntKind('ride'),r:300},
@@ -719,14 +722,44 @@ const GOALS=[
  {t:'Welcome 200 guests',n:200,v:()=>S.stats.total,r:1500},
  {t:'Reach park rating 80',n:80,v:()=>S.rating,r:2000},
  {t:'Build 8 rides',n:8,v:()=>cntKind('ride'),r:2500},
- {t:'Earn $50,000 in total',n:50000,v:()=>S.stats.inc,r:5000}
+ {t:'Earn $50,000 in total',n:50000,v:()=>S.stats.inc,r:5000},
+ {t:'Build 3 toilets',n:3,v:()=>cntKind('toilet'),r:600},
+ {t:'Build a cash machine 🏧',n:1,v:()=>S.blds.filter(b=>!b.draft&&b.kind==='shop'&&b.def.serves.includes('cash')).length,r:500},
+ {t:'Survive until Day 10',n:10,v:()=>S.day,r:800},
+ {t:'Build 5 different kinds of ride',n:5,v:rideTypes,r:1200},
+ {t:'Build a coaster with a loop, corkscrew or barrel roll',n:1,v:()=>coasters().filter(b=>b.pieces.some(q=>q.t)).length,r:1500},
+ {t:'Have 100 guests in the park at once',n:100,v:()=>S.stats.peak,r:2000},
+ {t:'Build a coaster with excitement 7 or more',n:7,v:()=>Math.max(0,...coasters().map(b=>b.exc)),r:2000},
+ {t:'Reach park rating 90',n:90,v:()=>S.rating,r:2500},
+ {t:'Welcome 500 guests',n:500,v:()=>S.stats.total,r:2500},
+ {t:'Plant 40 trees, flowers or bushes',n:40,v:()=>S.blds.filter(b=>b.kind==='scenery').length,r:1500},
+ {t:'Keep 20+ guests at 80% happiness',n:80,v:()=>S.guests.length>=20?S.avgHappy:0,r:3000},
+ {t:'Build 12 rides',n:12,v:()=>cntKind('ride'),r:3500},
+ {t:'Build a coaster 25 high',n:25,v:coasterH,r:3000},
+ {t:'Have $100,000 in the bank',n:100000,v:()=>S.money,r:6000},
+ {t:'Build 3 roller coasters',n:3,v:()=>coasters().length,r:4000},
+ {t:'Build a coaster that reaches height 50',n:50,v:coasterH,r:5000},
+ {t:'Earn $250,000 in total',n:250000,v:()=>S.stats.inc,r:10000}
 ];
+/* after the list runs out, new goals keep appearing forever, a bit harder each time */
+function goalAt(i){
+ if(i<GOALS.length)return GOALS[i];
+ const k=i-GOALS.length,t=Math.floor(k/4)+1,r=6000+2500*t;
+ switch(k%4){
+  case 0:return {t:'Welcome '+(500+1000*t).toLocaleString('en-US')+' guests in total',n:500+1000*t,v:()=>S.stats.total,r};
+  case 1:return {t:'Earn $'+(250000+200000*t).toLocaleString('en-US')+' in total',n:250000+200000*t,v:()=>S.stats.inc,r};
+  case 2:return {t:'Have '+(100+25*t)+' guests in the park at once',n:100+25*t,v:()=>S.stats.peak,r};
+  default:return {t:'Build '+(12+3*t)+' rides',n:12+3*t,v:()=>cntKind('ride'),r};
+ }
+}
 function checkGoals(){
- while(S.goal<GOALS.length&&GOALS[S.goal].v()>=GOALS[S.goal].n){
-  const g=GOALS[S.goal];S.money+=g.r;S.goal++;
+ for(let n=0;n<4;n++){
+  const g=goalAt(S.goal);if(g.v()<g.n)break;
+  S.money+=g.r;S.goal++;
   toast('🎯 Goal complete: '+g.t+'  +$'+g.r,'good');
   const c=tileAt(W/2,H/2);confetti(c.x,c.y,10,60);
-  if(S.goal>=GOALS.length)toast('🏆 You are a Theme Park Legend!','good');
+  if(S.goal===GOALS.length)toast('🏆 You are a Theme Park Legend! More goals keep coming.','good');
+  else toast('👉 New goal: '+goalAt(S.goal).t,'good');
  }
 }
 function ach(k,t){if(!S.ach[k]){S.ach[k]=1;toast('🏆 '+t,'good');const c=tileAt(W/2,H/2);confetti(c.x,c.y,10,50)}}
@@ -1669,8 +1702,8 @@ function hud(){
  for(let i=0;i<4;i++)$('sp'+i).style.background=speed===i?'#ffb703':'';
  document.querySelectorAll('#items .card').forEach(c=>{const d=DEFS[c.dataset.id];if(d)c.classList.toggle('poor',S.money<d.cost)});
  const gb=$('goalBox');
- if(S.goal<GOALS.length){const g=GOALS[S.goal],v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'}
- else gb.innerHTML='🏆 All goals complete! You are a Theme Park Legend.';
+ {const g=goalAt(S.goal),v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'}
+
 }
 
 /* ---------- menu ---------- */
@@ -1678,7 +1711,7 @@ function showMenu(view){
  menuOpen=true;$('menu').style.display='flex';$('adv').style.display='none';
  const box=$('menuBox');let h='';
  if(view==='main'){
-  h='<h2>🎢 Coaster Park Tycoon</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+Math.min(S.goal+1,GOALS.length)+' of '+GOALS.length+'</p>'+
+  h='<h2>🎢 Coaster Park Tycoon</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
   '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="new">🆕 New park</button></div>';
  }else if(view==='new'||view==='welcome'){
   h='<h2>'+(view==='welcome'?'Welcome to Coaster Park Tycoon!':'Start a new park')+'</h2><p>Build paths, rides, shops and coasters, open the gate and keep your guests happy. Pick your challenge:</p><div class="diff">'+
@@ -1694,7 +1727,7 @@ function showMenu(view){
  }else if(view==='quick'){
   h='<h2>Quick start</h2><ol><li>Tap <b>🛤️ Paths</b> at the bottom, pick a path, and <b>drag</b> up from the entrance (bottom of the map).</li><li>Tap <b>🎠 Rides</b>, pick a ride, tap the map beside the path, then <b>✔ Build</b>. Use <b>⟳ Rotate</b> to turn it.</li><li>Add <b>🍔 Food</b> and <b>🚻 Toilets</b> next to the path.</li><li>Tap the <b>ticket office</b> (bottom left of the park) and press <b>OPEN</b>.</li><li>Watch the 🎯 goal at the top left and the 🧑‍🔧 advisor for help. Open <b>☰ Menu → Tips & Tricks</b> any time.</li></ol><div class="btns"><button data-a="resume">Let\'s go! ▶</button><button data-a="tips">📖 Tips & Tricks</button></div>';
  }else if(view==='goals'){
-  h='<h2>🎯 Goals</h2><p>Complete goals in order for bonus money.</p>'+GOALS.map((g,i)=>'<div class="goalrow'+(i<S.goal?' done':'')+'"><span>'+(i<S.goal?'✅':i===S.goal?'👉':'⬜')+'</span><span style="flex:1">'+g.t+'</span><b style="color:#7dff9a">+$'+g.r+'</b></div>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
+  h='<h2>🎯 Goals</h2><p>Complete goals in order for bonus money.</p>'+Array.from({length:Math.max(GOALS.length,S.goal+3)},(_,i)=>goalAt(i)).map((g,i)=>'<div class="goalrow'+(i<S.goal?' done':'')+'"><span>'+(i<S.goal?'✅':i===S.goal?'👉':'⬜')+'</span><span style="flex:1">'+g.t+'</span><b style="color:#7dff9a">+$'+g.r+'</b></div>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
  }else if(view==='tips'){
   h='<h2>📖 Tips & Tricks</h2>'+TIPS.map(s=>'<h4>'+s[0]+'</h4><ul>'+s[1].map(t=>'<li>'+t+'</li>').join('')+'</ul>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
  }
