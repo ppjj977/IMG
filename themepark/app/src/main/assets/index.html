@@ -69,6 +69,7 @@ button:disabled{opacity:.4}
 #menu .box{background:#222c4f;border-radius:16px;padding:16px 20px;width:min(640px,94vw);max-height:92vh;overflow:auto;font-size:14px;line-height:1.45;touch-action:pan-y}
 #menu .box,#menu .box *{touch-action:pan-y}
 #menu .box{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
+#menu input.nm{-webkit-user-select:text;user-select:text;touch-action:manipulation;width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid #ffd166;background:#131a33;color:#fff;margin:6px 0 10px}
 #menuX{position:sticky;top:0;float:right;z-index:3;width:38px;height:38px;border-radius:19px;padding:0;font-size:20px;line-height:38px;background:#e0503f;margin:-6px -10px 0 8px}
 #menu h2{margin:0 0 8px}
 #menu h4{margin:12px 0 4px;color:#ffd166}
@@ -222,7 +223,7 @@ function baseWorld(){
 }
 function newCh(){return [{t:0,sd:1,sv:0},{t:0,sd:1,sv:0}]}
 function blankState(diff){
- return {diff,money:DIFF[diff].money,day:1,dayT:0,entry:5,open:false,ground:baseWorld(),pst:new Uint8Array(N*N),occ:new Array(N*N).fill(null),blds:[],guests:[],nextId:1,rating:25,
+ return {name:'My Theme Park',diff,money:DIFF[diff].money,day:1,dayT:0,entry:5,open:false,ground:baseWorld(),pst:new Uint8Array(N*N),occ:new Array(N*N).fill(null),blds:[],guests:[],nextId:1,rating:25,
   ver:0,spawnT:2,floaters:[],ach:{},goal:0,fb:{},feed:[],fbNew:false,cnt:{toil:0,food:0,drink:0,atm:0,rides:0,sc:0},ch:newCh(),fair:3,connRides:0,excSum:0,avgHappy:50,
   stats:{inc:0,out:0,dayInc:0,dayOut:0,total:0,peak:0,refunds:0,dayRefunds:0,dayTickets:0},reach:null,reachT:0};
 }
@@ -1482,7 +1483,7 @@ function drawGate(t){
  const x=ENTR.x,y=ENTR.y;
  bx(x-.05,y+.3,.2,.4,0,38,'#c92a2a');bx(x+.85,y+.3,.2,.4,0,38,'#c92a2a');
  poly([P(x-.05,y+.3,38),P(x+1.05,y+.3,38),P(x+1.05,y+.3,48),P(x-.05,y+.3,48)],'#ffd43b','#7f6000');
- const p=P(x+.5,y+.3,43);ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#7f1d1d';ctx.fillText('PARK',p[0],p[1]);
+ const p=P(x+.5,y+.3,43);ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#7f1d1d';{const nm=(S.name||'PARK').toUpperCase();let fs=8;ctx.font='bold 8px sans-serif';const w=ctx.measureText(nm).width;if(w>62){fs=Math.max(4,8*62/w);ctx.font='bold '+fs+'px sans-serif'}ctx.fillText(nm,p[0],p[1])}
  if(!S.open){const a=P(x+.05,y+.5,16),b=P(x+.95,y+.5,16);ctx.strokeStyle='#e63946';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.strokeStyle='#fff';ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([])}
 }
 
@@ -1742,14 +1743,18 @@ function hud(){
 }
 
 /* ---------- menu ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanName=t=>(String(t||'').replace(/\s+/g,' ').trim().slice(0,24))||'My Theme Park';
 function showMenu(view){
  menuOpen=true;$('menu').style.display='flex';$('adv').style.display='none';
  const box=$('menuBox');let h='';
  if(view==='main'){
-  h='<h2>🎢 Coaster Park Tycoon</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
-  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="new">🆕 New park</button></div>';
+  h='<h2>🎢 '+esc(S.name)+'</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
+  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
+ }else if(view==='rename'){
+  h='<h2>✏️ Name your park</h2><input id="parkName" class="nm" maxlength="24" value="'+esc(S.name)+'" placeholder="My Theme Park"><div class="btns"><button data-a="savename">✔ Save name</button><button data-a="main">← Back</button></div>';
  }else if(view==='new'||view==='welcome'){
-  h='<h2>'+(view==='welcome'?'Welcome to Coaster Park Tycoon!':'Start a new park')+'</h2><p>Build paths, rides, shops and coasters, open the gate and keep your guests happy. Pick your challenge:</p><div class="diff">'+
+  h='<h2>'+(view==='welcome'?'Welcome to Coaster Park Tycoon!':'Start a new park')+'</h2><p>Build paths, rides, shops and coasters, open the gate and keep your guests happy.</p><b>Name your park:</b><input id="parkName" class="nm" maxlength="24" value="'+(view==='new'?esc(S.name):'')+'" placeholder="My Theme Park"><p>Pick your challenge:</p><div class="diff">'+
   DIFF.map((d,i)=>'<button data-a="start" data-d="'+i+'"><b>'+d.icon+' '+d.n+'</b><small>'+d.d+'<br>Start with '+fmt(d.money)+'</small></button>').join('')+'</div>'+
   (view==='new'?'<div class="btns"><button data-a="main">← Back</button></div>':'');
  }else if(view==='feedback'){
@@ -1772,7 +1777,8 @@ $('menu').addEventListener('click',e=>{if(e.target.id==='menu'&&S&&!$('menuBox')
 $('menuBox').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='resume'){menuOpen=false;$('menu').style.display='none';save()}
- else if(a==='start'){newGame(+b.dataset.d);buildTabs();buildItems();updateCB();showInfo();hud();showMenu('quick')}
+ else if(a==='savename'){S.name=cleanName($('parkName').value);save();toast('Park renamed to '+S.name,'good');showMenu('main')}
+ else if(a==='start'){const nm=cleanName($('parkName')&&$('parkName').value);newGame(+b.dataset.d);S.name=nm;buildTabs();buildItems();updateCB();showInfo();hud();showMenu('quick')}
  else showMenu(a);
 });
 
@@ -1780,7 +1786,7 @@ $('menuBox').addEventListener('click',e=>{
 function serialise(){
  const paths=[],pst=[];for(let i=0;i<N*N;i++)if(S.ground[i]===1){paths.push(i);pst.push(S.pst[i])}
  let money=S.money;if(CB)money+=CB.draft.cost;
- return JSON.stringify({v:3,n:N,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
+ return JSON.stringify({v:3,n:N,name:S.name,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
   blds:S.blds.filter(b=>!b.draft).map(b=>({type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
 }
 function save(){try{if(!S)return;const s=serialise();if(window.Android&&Android.save)Android.save(s);else localStorage.setItem('coasterpark2',s)}catch(e){}}
@@ -1794,6 +1800,7 @@ function load(){
   Object.assign(S,{money:o.money,day:o.day,dayT:o.dayT,entry:o.entry,open:o.open,goal:o.goal,ach:o.ach||{}});
   Object.assign(S.stats,o.stats||{});
   o.paths.forEach((i,k)=>{const j=idx((i%sn)+ox,((i/sn)|0)+oy);S.ground[j]=1;S.pst[j]=o.pst[k]||0});
+  if(o.name)S.name=String(o.name).slice(0,24);
   if(o.ch)S.ch=o.ch;else S.ch=CHS.map(c=>({t:0,sd:S.day,sv:c.val()}));
   for(const d of o.blds){
    if(!DEFS[d.type])continue;
