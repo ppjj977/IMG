@@ -125,7 +125,7 @@ button:disabled{opacity:.4}
   <div class="cbrow"><button id="cbUndo">↩ Undo</button><button id="cbCancel">✖ Cancel</button></div>
   <div id="cbHint"></div>
 </div>
-<div id="zoom"><button id="rotFloat">⟳</button><button id="zin">+</button><button id="zout">-</button></div>
+<div id="zoom"><button id="rotFloat">⟳</button><button id="camL" aria-label="Rotate camera left">↶</button><button id="camR" aria-label="Rotate camera right">↷</button><button id="zin">+</button><button id="zout">-</button></div>
 <div id="bar"><div id="items"></div><div id="tabs"></div></div>
 <div id="menu"><div class="box" id="menuBox"></div></div>
 <script>
@@ -138,7 +138,7 @@ const $=id=>document.getElementById(id);
 const canvas=$('c'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1;
 const cam={x:0,y:0,z:1};
-let S=null,panel='hint',tool=null,sel=null,CB=null,gh=null,speed=1,tab='paths',menuOpen=false,hudT=0,saveT=0,curRot=0,advT=0,advMsg='',advShown=0,ROT=null;
+let S=null,panel='hint',tool=null,sel=null,CB=null,gh=null,speed=1,tab='paths',menuOpen=false,hudT=0,saveT=0,curRot=0,advT=0,advMsg='',advShown=0,ROT=null,VR=0;
 const idx=(x,y)=>y*N+x, inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -147,7 +147,7 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
 const DIFF=[
  {n:'Easy',icon:'🙂',d:'Lots of cash, forgiving guests. Great for learning.',money:20000,refundK:1.8,spawn:1.25,need:.7,upkeep:.6,brk:.01,pat:1.4},
  {n:'Normal',icon:'😎',d:'A fair challenge for everyone.',money:12000,refundK:1.4,spawn:1,need:1,upkeep:1,brk:.025,pat:1},
- {n:'Hard',icon:'🔥',d:'Less money, fussy guests, more breakdowns.',money:8000,refundK:1.15,spawn:.85,need:1.25,upkeep:1.4,brk:.05,pat:.8}
+ {n:'Hard',icon:'🔥',d:'Little cash, very fussy guests, refunds if you overcharge, lots of breakdowns and big bills. Only for experts!',money:4500,refundK:.95,spawn:.7,need:1.6,upkeep:2.1,brk:.1,pat:.6}
 ];
 
 /* ---------- definitions ---------- */
@@ -361,7 +361,7 @@ function trackTap(x,y){
   const e=EL[CB.el];
   if(cbSpeed()<e.need){toast('The train needs more speed! Build a hill and drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
   z=h.z;type=CB.el;c=pieceCost(z)+e.cost;
- }else{z=clamp(h.z+CB.dz,0,20);if(h.z+CB.dz>20)toast("Maximum coaster height is 20","bad");c=pieceCost(z)+(Math.abs(CB.dz)===2?20:0)}
+ }else{z=clamp(h.z+CB.dz,0,50);if(h.z+CB.dz>50)toast("Maximum coaster height is 50","bad");c=pieceCost(z)+(Math.abs(CB.dz)===2?20:0)}
  if(!spend(c))return;
  b.pieces.push({x,y,z,c,t:type});b.tiles.push([x,y]);S.occ[i]=b;b.cost+=c;S.ver++;
  if(type){toast('🎢 '+EL[type].name+' added!','good');CB.el=null;CB.dz=0}
@@ -380,11 +380,12 @@ function finishCoaster(){
  for(let i=0;i<zs.length-1;i++){if(zs[i+1]<zs[i])drops+=(zs[i]-zs[i+1]>=2?1.6:1);maxz=Math.max(maxz,zs[i]);}
  const pts=[{x:b.x,y:b.y},...P,{x:b.x,y:b.y}];
  for(let i=1;i<pts.length-1;i++){const a=pts[i].x-pts[i-1].x,c=pts[i].y-pts[i-1].y,d=pts[i+1].x-pts[i].x,e=pts[i+1].y-pts[i].y;if(a!==d||c!==e)turns++;}
+ const hz=Math.min(maxz,10)+Math.max(0,maxz-10)*.12;
  const nL=P.filter(p=>p.t==='loop').length,nC=P.filter(p=>p.t==='cork').length,nB=P.filter(p=>p.t==='barrel').length;
  const variety=(nL>0)+(nC>0)+(nB>0);
  const L=P.length+1;
- b.exc=+clamp(1.5+L*0.11+drops*0.4+maxz*0.5+turns*0.12+nL*1.3+nC*1+nB*.9+(variety>=2?.5:0),1,10).toFixed(1);
- b.int=+clamp(0.6+maxz*0.55+drops*0.18+turns*0.1+nL*.9+nC*.7+nB*.6,0.5,10).toFixed(1);
+ b.exc=+clamp(1.5+L*0.11+drops*0.4+hz*0.5+turns*0.12+nL*1.3+nC*1+nB*.9+(variety>=2?.5:0),1,10).toFixed(1);
+ b.int=+clamp(0.6+hz*0.55+drops*0.18+turns*0.1+nL*.9+nC*.7+nB*.6,0.5,10).toFixed(1);
  b.draft=false;b.state='idle';b.t=0;b._sk=null;
  b.dur=clamp(Math.round(buildSamples(b).T*0.9),12,70);
  b.price=Math.round(b.exc*0.9+1.5);
@@ -757,7 +758,7 @@ const TIPS=[
   'Unhappy guests? Try a gift shop, info booth or first aid post, plus benches and bins.']],
  ['Rides and coasters',[
   'Roller coaster: place a Station, then tap the glowing blue tiles to add track. Tap the station again to close the loop.',
-  'Use ▲ Climb to build a big hill (up to height 20), then ▼ Drop to come down fast. Drops make a coaster exciting.',
+  'Use ▲ Climb to build a big hill (up to height 50), then ▼ Drop to come down fast. Drops make a coaster exciting.',
   'The track must come back to the ground before it joins the station.',
   'Inversions! Press 🔄 Loop, 🌀 Corkscrew or 🔁 Barrel roll in the coaster panel, then tap a glowing tile. They make a coaster much more exciting.',
   'Inversions need speed. Build a hill with ▲ then a big ▼ drop first. Loops need a drop of 2 levels, corkscrews and barrel rolls need 1.',
@@ -811,8 +812,14 @@ function P(x,y,z){
  if(ROT){const dx=x-ROT.cx,dy=y-ROT.cy;let a,b;
   switch(ROT.r){case 1:a=-dy;b=dx;break;case 2:a=-dx;b=-dy;break;case 3:a=dy;b=-dx;break;default:a=dx;b=dy}
   x=ROT.cx+a;y=ROT.cy+b;}
+ if(VR){const dx=x-N/2,dy=y-N/2;let a,b;
+  switch(VR){case 1:a=-dy;b=dx;break;case 2:a=-dx;b=-dy;break;default:a=dy;b=-dx}
+  x=N/2+a;y=N/2+b;}
  return [(x-y)*32,(x+y)*16-(z||0)];
 }
+function dd(x,y){switch(VR){case 1:return N+x-y;case 2:return 2*N-x-y;case 3:return N+y-x;default:return x+y}}
+let TORD=null,TORDV=-1;
+function tileOrder(){if(TORDV===VR)return TORD;const a=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)a.push([dd(x+.5,y+.5),x,y]);a.sort((p,q)=>p[0]-q[0]);TORD=a;TORDV=VR;return a}
 const parts=[];
 function addPart(o){if(parts.length<500){o.t=0;parts.push(o)}}
 function updateParts(dt){
@@ -1148,7 +1155,7 @@ function rails(s){
 }
 function queueCoaster(b,items,t){
  const sm=buildSamples(b),n=sm.length,draft=b.draft;
- const dep=p=>p.x+p.y;
+ const dep=p=>dd(p.x,p.y);
  const colA=draft?'#1c5fb8':'#5b1a1a',colB=draft?'#339af0':'#d62828',colC=draft?'#a5d8ff':'#ff9a9a';
  for(let i=0;i<n;i++){
   const a=sm[i];
@@ -1175,7 +1182,7 @@ function queueCoaster(b,items,t){
  for(let k=0;k<nc;k++){
   const u=b.state==='running'?clamp(Dd*f-k*sp,0,T):(T-k*.25+T)%T;
   const p=samplePos(sm,u);
-  items.push([p[0]+p[1]+.1,()=>{
+  items.push([dd(p[0],p[1])+.1,()=>{
    const q=P(p[0],p[1],p[2]+2);
    const cc=['#ffd43b','#ff6b6b','#4dabf7','#69db7c'][k];
    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(q[0],q[1]+1,7,2.5,0,0,6.2832);ctx.fill();
@@ -1297,12 +1304,17 @@ function render(t){
  {const o=.9+Math.sin(t*1.2)*.12,o2=.45;
   poly([P(-o,-o,-26),P(N+o,-o,-26),P(N+o,N+o,-26),P(-o,N+o,-26)],'rgba(255,255,255,.22)');
   poly([P(-o2,-o2,-26),P(N+o2,-o2,-26),P(N+o2,N+o2,-26),P(-o2,N+o2,-26)],'rgba(255,255,255,.4)');
-  const L=[P(0,N,0),P(N,N,0),P(N,N,-26),P(0,N,-26)],R=[P(N,0,0),P(N,N,0),P(N,N,-26),P(N,0,-26)];
-  poly(L,'#8b5a2b');faceShade(L,'rgba(110,200,80,.9)','rgba(60,35,15,.9)');
-  poly(R,'#6e4520');faceShade(R,'rgba(90,170,70,.85)','rgba(45,25,10,.95)');
-  ctx.strokeStyle='rgba(60,140,50,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(P(0,N,0)[0],P(0,N,0)[1]);ctx.lineTo(P(N,N,0)[0],P(N,N,0)[1]);ctx.lineTo(P(N,0,0)[0],P(N,0,0)[1]);ctx.stroke();}
+  const cc=P(N/2,N/2,0);
+  const edges=[[0,N,N,N],[N,0,N,N],[0,0,N,0],[0,0,0,N]];
+  for(const [x0,y0,x1,y1] of edges){
+   const A=P(x0,y0,0),B=P(x1,y1,0);if((A[1]+B[1])/2<=cc[1])continue;
+   const F=[A,B,P(x1,y1,-26),P(x0,y0,-26)],left=(A[0]+B[0])/2<cc[0];
+   poly(F,left?'#8b5a2b':'#6e4520');faceShade(F,left?'rgba(110,200,80,.9)':'rgba(90,170,70,.85)',left?'rgba(60,35,15,.9)':'rgba(45,25,10,.95)');
+   ctx.strokeStyle='rgba(60,140,50,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();
+  }
+  poly([P(0,0,0),P(N,0,0),P(N,N,0),P(0,N,0)],'rgb(112,188,74)');}
  const vx0=-cam.x/cam.z-80,vx1=(W-cam.x)/cam.z+80,vy0=-cam.y/cam.z-120,vy1=(H-cam.y)/cam.z+60;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+ for(const [,x,y] of tileOrder()){
   const c=P(x+.5,y+.5,0);if(c[0]<vx0||c[0]>vx1||c[1]<vy0||c[1]>vy1)continue;
   const gv=S.ground[idx(x,y)];
   if(gv===1)drawPath(x,y);
@@ -1325,7 +1337,7 @@ function render(t){
  for(const b of S.blds){
   if(b.removed)continue;
   if(b.type==='coaster')queueCoaster(b,items,t);
-  const dep=b.type==='coaster'?b.x+b.y+1.03:(b.x+b.w/2)+(b.y+b.h/2);
+  const dep=b.type==='coaster'?dd(b.x+.5,b.y+.5)+.03:dd(b.x+b.w/2,b.y+b.h/2);
   items.push([dep,()=>{drawB(b,t);
    if(sel===b){ctx.strokeStyle='#ffd43b';ctx.lineWidth=2.5;for(const [tx,ty] of b.tiles){const a=P(tx,ty,0),c=P(tx+1,ty,0),d=P(tx+1,ty+1,0),e=P(tx,ty+1,0);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.lineTo(e[0],e[1]);ctx.closePath();ctx.stroke()}}
    const topZ=b.kind==='ride'?100:52;
@@ -1333,8 +1345,8 @@ function render(t){
    else if(b.broken){const p=P(b.x+b.w/2,b.y+b.h/2,topZ);emoji('🔧',[p[0],p[1]+Math.sin(t*5)*2],20)}
   }]);
  }
- items.push([ENTR.x+ENTR.y+1.5,()=>drawGate(t)]);
- for(const g of S.guests){if(g.state==='riding')continue;items.push([g.x+g.y+g.ox*.5+g.oy*.5,()=>drawGuest(g)]);if(g.say&&g.bt>0)items.push([1e5+g.x+g.y,()=>drawBubble(g)])}
+ items.push([dd(ENTR.x+.75,ENTR.y+.75),()=>drawGate(t)]);
+ for(const g of S.guests){if(g.state==='riding')continue;items.push([dd(g.x+g.ox*.5,g.y+g.oy*.5),()=>drawGuest(g)]);if(g.say&&g.bt>0)items.push([1e5+dd(g.x,g.y),()=>drawBubble(g)])}
  if(gh&&gdef&&gdef.mode==='place'&&tool!=='station'){
   const rot=gdef.sym?0:curRot,[gw,gh2]=dims(gdef,rot);
   const fake={type:tool,def:gdef,kind:gdef.kind,x:gh.x,y:gh.y,w:gw,h:gh2,rot,ang:t,sw:0,state:'idle',riders:[],pieces:[],tiles:[],tv:gdef.tv};
@@ -1392,16 +1404,23 @@ function centerCam(){
 }
 function clampCam(){
  const wx=(W/2-cam.x)/cam.z,wy=(H/2-cam.y)/cam.z;
- const nx=clamp(wx,-N*32,N*32),ny=clamp(wy,-40,N*32+20);
+ const nx=clamp(wx,-N*32,N*32),ny=clamp(wy,-300,N*32+20);
  cam.x=W/2-nx*cam.z;cam.y=H/2-ny*cam.z;
 }
 function zoomAt(cx,cy,nz){
  nz=clamp(nz,.35,2.6);const wx=(cx-cam.x)/cam.z,wy=(cy-cam.y)/cam.z;
  cam.z=nz;cam.x=cx-wx*nz;cam.y=cy-wy*nz;clampCam();
 }
-function tileAt(sx,sy,dz){
+function tileF(sx,sy,dz){
  const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z+(dz||0);
- return {x:Math.floor((wy/16+wx/32)/2),y:Math.floor((wy/16-wx/32)/2)};
+ const a=(wy/16+wx/32)/2-N/2,b=(wy/16-wx/32)/2-N/2;let dx,dy;
+ switch(VR){case 1:dx=b;dy=-a;break;case 2:dx=-a;dy=-b;break;case 3:dx=-b;dy=a;break;default:dx=a;dy=b}
+ return {x:N/2+dx,y:N/2+dy};
+}
+function tileAt(sx,sy,dz){const t=tileF(sx,sy,dz);return {x:Math.floor(t.x),y:Math.floor(t.y)}}
+function rotateView(dir){
+ const t=tileF(W/2,H/2,0);VR=(VR+dir+4)%4;
+ const p=P(t.x,t.y,0);cam.x=W/2-p[0]*cam.z;cam.y=H/2-p[1]*cam.z;clampCam();
 }
 function pickBuilding(sx,sy){
  const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;
@@ -1435,7 +1454,8 @@ function paintTo(sx,sy){
 }
 function setGhost(sx,sy){
  const t=tileAt(sx,sy),d=DEFS[tool],[w,h]=dims(d,d.sym?0:curRot);
- gh={x:clamp(t.x-(w-1),0,N-1),y:clamp(t.y-(h-1),0,N-1)};
+ let best=-1e9,ox=0,oy=0;for(const [cx,cy] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]]){const d=dd(cx,cy);if(d>best){best=d;ox=cx;oy=cy}}
+ gh={x:clamp(t.x-ox,0,N-w),y:clamp(t.y-oy,0,N-h)};
  showConfirm();
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1547,6 +1567,8 @@ $('cbUndo').onclick=cbUndo;$('cbCancel').onclick=cbCancel;
 const setEntry=v=>{S.entry=clamp(v,0,99);hud();refreshInfo()};
 $('ep-').onclick=()=>setEntry(S.entry-1);$('ep+').onclick=()=>setEntry(S.entry+1);
 for(let i=0;i<4;i++)$('sp'+i).onclick=()=>{speed=i;hud()};
+$('camL').onclick=()=>rotateView(-1);$('camR').onclick=()=>rotateView(1);
+addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')rotateView(-1);if(e.key==='e'||e.key==='E')rotateView(1)});
 $('zin').onclick=()=>zoomAt(W/2,H/2,cam.z*1.25);
 $('zout').onclick=()=>zoomAt(W/2,H/2,cam.z/1.25);
 function toggleOpen(){
@@ -1714,7 +1736,7 @@ resize();
 if(!load()){newGame(1);showMenu('welcome')}
 buildTabs();buildItems();updateCB();hud();
 requestAnimationFrame(frame);
-window.__G={get S(){return S},placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
+window.__G={get S(){return S},rotateView,get VR(){return VR},tileAt,placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
 })();
 </script>
 </body>
