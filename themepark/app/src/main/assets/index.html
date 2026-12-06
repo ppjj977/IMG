@@ -70,6 +70,11 @@ button:disabled{opacity:.4}
 #menu .box,#menu .box *{touch-action:pan-y}
 #menu .box{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative}
 #menu input.nm{-webkit-user-select:text;user-select:text;touch-action:manipulation;width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid #ffd166;background:#131a33;color:#fff;margin:6px 0 10px}
+#inName{-webkit-user-select:text;user-select:text;touch-action:manipulation;width:100%;font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1.5px solid #ffd166;background:#131a33;color:#fff;margin:2px 0 6px}
+#povBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(116px + env(safe-area-inset-bottom));display:none;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;z-index:7;font-weight:700}
+#povV{position:fixed;inset:0;pointer-events:none;display:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
+body.pov #povBar{display:flex}body.pov #povV{display:block}
+body.pov #goalBox,body.pov #adv{display:none!important}
 #menuX{position:sticky;top:0;float:right;z-index:3;width:38px;height:38px;border-radius:19px;padding:0;font-size:20px;line-height:38px;background:#e0503f;margin:-6px -10px 0 8px}
 #menu h2{margin:0 0 8px}
 #menu h4{margin:12px 0 4px;color:#ffd166}
@@ -113,10 +118,11 @@ button:disabled{opacity:.4}
 <div id="goalBox" class="glass"></div>
 <div id="adv" class="glass"><button class="x" id="advX">✖</button><span id="advT"></span></div>
 <div id="toasts"></div>
-<div id="info" class="glass"><button class="x" id="infoX">✖</button><h3 id="inT"></h3><div id="inB"></div>
+<div id="povBar" class="glass"><span id="povT"></span><button id="povX">✕ Exit ride cam</button></div><div id="povV"></div>
+<div id="info" class="glass"><button class="x" id="infoX">✖</button><h3 id="inT"></h3><input id="inName" class="nm" maxlength="22" placeholder="Name this ride"><div id="inB"></div>
   <div id="inOffice" style="display:none"><button class="big" id="openBig"></button><div class="meter"><i id="fairMark"></i></div><div id="fairTxt" style="font-size:12px"></div></div>
   <div class="row" id="inPriceRow"><span id="inPL">Price</span> <button id="pp-">-</button><b id="inP"></b><button id="pp+">+</button></div>
-  <div class="row"><button id="rotI">⟳ Rotate</button><button id="repI">🔧 Repair $40</button></div>
+  <div class="row"><button id="povI">🎥 Ride cam</button><button id="rotI">⟳ Rotate</button><button id="repI">🔧 Repair $40</button></div>
   <button class="sell" id="sellBtn">Demolish</button></div>
 <div id="confirm" class="glass"><span id="cfT"></span><button id="cfRot">⟳ Rotate</button><button class="ok" id="cfOk">✔ Build</button><button class="no" id="cfNo">✖</button></div>
 <div id="cbp" class="glass">
@@ -228,6 +234,7 @@ function blankState(diff){
   stats:{inc:0,out:0,dayInc:0,dayOut:0,total:0,peak:0,refunds:0,dayRefunds:0,dayTickets:0},reach:null,reachT:0};
 }
 function newGame(diff){
+ if(typeof stopPov==="function")stopPov();
  S=blankState(diff);
  for(let y=N-1;y>=N-8;y--)S.ground[idx(ENTR.x,y)]=1;
  addB('office',ENTR.x+1,N-3,{fixed:true});
@@ -625,7 +632,7 @@ function updateRide(b,dt){
    chooseNext(g);
   }
   b.riders=[];b.state='idle';b.runs++;b.t=0;
-  if(Math.random()<DIFF[S.diff].brk){b.broken=true;b.bt=45;toast('🔧 '+(b.type==='coaster'?'The coaster':b.def.name)+' has broken down! Tap it and press Repair.','bad')}
+  if(Math.random()<DIFF[S.diff].brk){b.broken=true;b.bt=45;toast('🔧 '+rideName(b)+' has broken down! Tap it and press Repair.','bad')}
  }}
 }
 
@@ -1237,7 +1244,7 @@ function queueCoaster(b,items,t){
  const T=sm.T,nc=4,sp=.9,Dd=T+sp*(nc-1),f=b.state==='running'?b.t/b.dur:0;
  for(let k=0;k<nc;k++){
   const u=b.state==='running'?clamp(Dd*f-k*sp,0,T):(T-k*.25+T)%T;
-  const p=samplePos(sm,u);
+  const p=samplePos(sm,u);if(k===0)b._pov=p;
   items.push([dd(p[0],p[1])+.1,()=>{
    const q=P(p[0],p[1],p[2]+2);
    const cc=['#ffd43b','#ff6b6b','#4dabf7','#69db7c'][k];
@@ -1389,6 +1396,7 @@ function groundLayer(now){
 }
 /* ---------- render ---------- */
 function render(t){
+ if(POV){followPov();if(((t*4)|0)%2===0)povText()}
  drawOcean(t);
  ctx.setTransform(cam.z*dpr,0,0,cam.z*dpr,cam.x*dpr,cam.y*dpr);
  ctx.lineJoin='round';
@@ -1435,6 +1443,7 @@ function render(t){
   items.push([dep,()=>{drawB(b,t);
    if(sel===b){ctx.strokeStyle='#ffd43b';ctx.lineWidth=2.5;for(const [tx,ty] of b.tiles){const a=P(tx,ty,0),c=P(tx+1,ty,0),d=P(tx+1,ty+1,0),e=P(tx,ty+1,0);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.lineTo(e[0],e[1]);ctx.closePath();ctx.stroke()}}
    const topZ=b.kind==='ride'?100:52;
+   if(b.name&&cam.z>.7&&!b.draft){const lp=P(b.x+b.w/2,b.y+b.h/2,topZ+12);ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const tw=ctx.measureText(b.name).width+10;ctx.fillStyle='rgba(20,28,60,.78)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(lp[0]-tw/2,lp[1]-8,tw,14,6);else ctx.rect(lp[0]-tw/2,lp[1]-8,tw,14);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(b.name,lp[0],lp[1])}
    if((b.kind==='ride'||b.kind==='shop'||b.kind==='toilet')&&!b.draft&&!connected(b)){const p=P(b.x+b.w/2,b.y+b.h/2,topZ);emoji('⚠️',[p[0],p[1]+Math.sin(t*5)*2],18)}
    else if(b.broken){const p=P(b.x+b.w/2,b.y+b.h/2,topZ);emoji('🔧',[p[0],p[1]+Math.sin(t*5)*2],20)}
   }]);
@@ -1555,6 +1564,7 @@ function setGhost(sx,sy){
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
  if(menuOpen)return;
+ if(POV)stopPov();
  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
  if(e.pointerType==='touch'&&ptrs.size>=2){ptrs.clear();pinch=null;drag=null}
  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1679,12 +1689,33 @@ $('advX').onclick=()=>{$('adv').style.display='none'};
 $('goalBox').onclick=()=>showMenu('goals');
 $('menuBtn').onclick=()=>showMenu('main');
 $('fbBtn').onclick=()=>showMenu('feedback');
+const rideName=b=>b.name||(b.type==='coaster'?'Roller Coaster':b.def.name);
+const cleanB=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,22);
+let POV=null;
+function startPov(b){
+ if(!b||b.removed||b.draft)return;
+ POV={b};sel=null;showInfo();cam.z=1.9;document.body.classList.add('pov');povText();
+}
+function stopPov(){POV=null;document.body.classList.remove('pov')}
+function povText(){if(POV)$('povT').textContent='🎥 '+rideName(POV.b)+(POV.b.state==='running'?'':' (waiting for riders)')}
+function followPov(){
+ const b=POV.b;if(b.removed){stopPov();return}
+ let wx,wy,wz;const run=b.state==='running';
+ if(b.type==='coaster'&&b._pov&&run){wx=b._pov[0];wy=b._pov[1];wz=b._pov[2]}
+ else{wx=b.x+(b.w||1)/2;wy=b.y+(b.h||1)/2;wz=b.type==='coaster'?0:40}
+ const q=P(wx,wy,wz),tx=W/2-q[0]*cam.z,ty=H*.5-q[1]*cam.z,a=run?.3:.12;
+ cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;
+}
 function showInfo(){
  const p=$('info');
  if(!sel||sel.removed){p.style.display='none';return}
  p.style.display='block';
  const o=sel.kind==='office';
  $('inT').textContent=sel.def.icon+' '+(sel.type==='coaster'?'Roller Coaster':sel.def.name);
+ const nm=sel.kind==='ride'||sel.kind==='shop'||sel.kind==='toilet';
+ $('inName').style.display=nm?'block':'none';if(nm&&document.activeElement!==$('inName'))$('inName').value=sel.name||'';
+ $('inName').placeholder='Name this '+(sel.kind==='ride'?'ride':sel.kind==='shop'?'shop':'building');
+ $('povI').style.display=sel.kind==='ride'&&!sel.draft?'inline-block':'none';
  const hasPrice=sel.kind==='ride'||sel.kind==='shop'||o;
  $('inPriceRow').style.display=hasPrice?'flex':'none';
  $('inPL').textContent=o?'Entry ticket':'Price';
@@ -1725,7 +1756,11 @@ $('pp-').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry-1);
 $('pp+').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry+1);else{sel.price=Math.min(99,sel.price+1);refreshInfo()}};
 $('rotI').onclick=()=>{if(sel&&rotateB(sel))refreshInfo()};
 $('repI').onclick=()=>{if(sel&&sel.broken&&spend(40)){sel.broken=false;sel.state='idle';refreshInfo();toast('Ride repaired!','good')}};
-$('sellBtn').onclick=()=>{if(sel&&!sel.fixed){const n=sel.def.name;removeB(sel,true);sel=null;showInfo();toast(n+' demolished')}};
+const saveName=()=>{if(sel&&sel.kind!=='scenery'&&sel.kind!=='office'){sel.name=cleanB($('inName').value);if(!sel.name)delete sel.name;save()}};
+$('inName').addEventListener('input',()=>{if(sel)sel.name=cleanB($('inName').value)||undefined});
+$('inName').addEventListener('change',saveName);$('inName').addEventListener('keydown',e=>{if(e.key==='Enter'){saveName();e.target.blur()}});
+$('povI').onclick=()=>startPov(sel);$('povX').onclick=stopPov;
+$('sellBtn').onclick=()=>{if(sel&&!sel.fixed){const n=rideName(sel);removeB(sel,true);sel=null;showInfo();toast(n+' demolished')}};
 function hud(){
  $('money').textContent=fmt(S.money);$('money').style.color=S.money<0?'#ff8080':'#7dff9a';
  $('guests').textContent=S.guests.length;
@@ -1787,7 +1822,7 @@ function serialise(){
  const paths=[],pst=[];for(let i=0;i<N*N;i++)if(S.ground[i]===1){paths.push(i);pst.push(S.pst[i])}
  let money=S.money;if(CB)money+=CB.draft.cost;
  return JSON.stringify({v:3,n:N,name:S.name,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
-  blds:S.blds.filter(b=>!b.draft).map(b=>({type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
+  blds:S.blds.filter(b=>!b.draft).map(b=>({name:b.name,type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
 }
 function save(){try{if(!S)return;const s=serialise();if(window.Android&&Android.save)Android.save(s);else localStorage.setItem('coasterpark2',s)}catch(e){}}
 function load(){
@@ -1804,7 +1839,7 @@ function load(){
   if(o.ch)S.ch=o.ch;else S.ch=CHS.map(c=>({t:0,sd:S.day,sv:c.val()}));
   for(const d of o.blds){
    if(!DEFS[d.type])continue;
-   const p={price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
+   const p={name:d.name?cleanB(d.name):undefined,price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
    if(d.type==='coaster'){
     p.exc=d.exc;p.int=d.int;p.dur=d.dur;p.cap=d.cap;p.pieces=d.pieces;
     p.tiles=[[d.x,d.y],...d.pieces.map(q=>[q.x,q.y])];p.acc=[[d.x,d.y]];
@@ -1840,7 +1875,7 @@ resize();
 if(!load()){newGame(1);showMenu('welcome')}
 buildTabs();buildItems();updateCB();hud();
 requestAnimationFrame(frame);
-window.__G={get S(){return S},rotateView,get VR(){return VR},tileAt,placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
+window.__G={get S(){return S},startPov,stopPov,get POV(){return POV},rotateView,get VR(){return VR},tileAt,placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
 })();
 </script>
 </body>
