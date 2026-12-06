@@ -77,6 +77,7 @@ body.pov #povBar{display:flex}body.pov #povV{display:block}
 body.pov #goalBox,body.pov #adv{display:none!important}
 #items .card.locked{opacity:.55;filter:grayscale(.7)}
 .rrow{display:flex!important;width:100%;text-align:left;gap:10px;align-items:center;margin:4px 0;padding:8px 10px!important}
+.crrow{width:100%;padding:8px 10px;border-radius:12px}
 .rrow .bar{height:6px;border-radius:4px;background:#0006;margin-top:3px;overflow:hidden}.rrow .bar i{display:block;height:100%;background:#7dff9a}
 .fund{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.fund button.on{background:linear-gradient(180deg,#ffb703,#e08a00)}
 #ginfo{position:fixed;right:max(8px,env(safe-area-inset-right));top:48px;width:236px;border-radius:14px;padding:10px;display:none;font-size:13px;z-index:6}
@@ -184,10 +185,11 @@ const CTYPES={
  inverted:{n:'Inverted Coaster',e:'🙃',st:1200,res:1500,d:'Riders hang below the track with feet dangling. Inversions are extra thrilling.',maxH:50,inv:1,ex:.8,ix:.5,ib:1.15,cap:12,cars:4},
  floorless:{n:'Floorless Coaster',e:'🦶',st:1250,res:1700,d:'No floor under the riders. Terrifying and exciting.',maxH:50,inv:1,ex:.7,ix:.45,ib:1.1,cap:12,cars:4},
  flying:{n:'Flying Coaster',e:'🦸',st:1500,res:2000,d:'Riders lie face down like superheroes. The most thrilling inversions of all.',maxH:50,inv:1,ex:1.1,ix:.8,ib:1.25,cap:10,cars:4},
+ water:{n:'Water Coaster',e:'🌊',st:1400,res:1000,d:'Boats plunge into big splashdowns. Very popular in hot weather and quiet when it is cold. No inversions. Max height 35.',maxH:35,inv:0,ex:.9,ix:.35,cap:10,cars:3,col:['#0b3d6b','#1c7ed6','#a5d8ff'],sup:['#1971c2','#4dabf7']},
  giga:{n:'Giga Coaster',e:'🏔️',st:2000,res:2400,d:'A monster hyper coaster. Height pays off hugely. Costs a lot of track.',maxH:50,inv:1,pm:1.3,hm:1.5,ex:.5,cap:16,cars:4}
 };
 const CT=b=>CTYPES[b.ct]||CTYPES.classic;
-const RES={bumper:300,swings:400,ferris:600,haunted:700,pirate:1000,droptower:1600,loop:800,cork:1100,barrel:1100,
+const RES={splashpad:350,logflume:1200,rapids:1500,bumper:300,swings:400,ferris:600,haunted:700,pirate:1000,droptower:1600,loop:800,cork:1100,barrel:1100,
  pizza:250,candy:250,donut:250,icecream:300,smoothie:400,coffee:250,toilet2:400,info:200,firstaid:400,gift:500,
  blossom:200,hedge:200,balloons:200,statue:400,fountain:400,gazebo:500,ent:500,fireworks:900,themes:700};
 for(const k in CTYPES)if(CTYPES[k].res)RES['cs_'+k]=CTYPES[k].res;
@@ -209,7 +211,10 @@ const WX={
  heat:{e:'🔥',n:'Heatwave',spawn:.8,thirst:1.8,hunger:.9,happy:-.03,temp:9,tint:'rgba(255,150,50,.1)',d:'Guests get very thirsty! Build drinks stalls and water fountains.'}
 };
 const WXW=[{sun:.4,cloud:.25,rain:.35},{sun:.45,heat:.2,cloud:.1,rain:.1,storm:.15},{cloud:.35,rain:.35,sun:.15,storm:.15},{cloud:.3,snow:.45,sun:.25}];
-const STORMY=new Set(['coaster','ferris','swings','droptower','pirate']);
+const STORMY=new Set(['coaster','ferris','swings','droptower','pirate','logflume','rapids']);
+const WET=new Set(['splashpad','logflume','rapids']);
+const isWet=b=>WET.has(b.type)||b.ct==='water';
+function wetPop(){const t=wxTemp();let v=t>=26?4:t>=20?2.5:t>=14?.8:t>=8?-1.5:t>=3?-4:-6;if(S.wx==='rain')v-=1.5;if(S.wx==='heat')v+=1.5;return v}
 const seasonOf=d=>Math.floor((d-1)/7)%4;
 function rollWx(sea){let r=Math.random();const w=WXW[sea];for(const k in w){r-=w[k];if(r<=0)return k}return 'sun'}
 const wxTemp=()=>SEA[seasonOf(S.day)].base+WX[S.wx].temp;
@@ -238,6 +243,9 @@ const DEFS={
  ferris:RIDE('Ferris Wheel','🎡',2200,2,2,4.6,1.5,22,12,5,'ferris',{sh:80}),
  haunted:RIDE('Haunted House','👻',2400,2,2,5.5,2.5,18,8,6,'haunted',{sh:72}),
  pirate:RIDE('Pirate Ship','🏴‍☠️',2800,2,2,6.5,6,15,10,7,'pirate',{sh:70}),
+ splashpad:RIDE('Splash Pad','💦',700,2,2,3,.4,12,10,3,'splashpad',{sym:1,sh:30}),
+ logflume:RIDE('Log Flume','🪵',2800,3,2,6,3.6,22,8,6,'logflume',{sh:60}),
+ rapids:RIDE('River Rapids','🛶',3200,3,3,6.5,4.4,24,10,7,'rapids',{sym:1,sh:40}),
  droptower:RIDE('Drop Tower','🗼',3500,1,1,7.2,8.2,18,8,8,'droptower',{sym:1,sh:120}),
  station:{name:'Coaster Station',cost:500,icon:'🎢',mode:'place',kind:'station',w:1,h:1,sym:1},
  coaster:{name:'Roller Coaster',cost:0,icon:'🎢',kind:'ride',w:1,h:1,draw:'station',sh:27,sym:1},
@@ -283,7 +291,7 @@ DEFS.station.ct='classic';
 for(const k in CTYPES)if(k!=='classic')DEFS['cs_'+k]={name:CTYPES[k].n,cost:CTYPES[k].st,icon:CTYPES[k].e,mode:'place',kind:'station',w:1,h:1,sym:1,ct:k};
 const PALETTE=[
  {id:'paths',icon:'🛤️',name:'Paths',items:['path','brick','wood','tar']},
- {id:'rides',icon:'🎠',name:'Rides',items:['carousel','teacups','playground','minigolf','bumper','swings','ferris','haunted','pirate','droptower']},
+ {id:'rides',icon:'🎠',name:'Rides',items:['carousel','teacups','playground','minigolf','bumper','swings','ferris','haunted','pirate','droptower','splashpad','logflume','rapids']},
  {id:'coaster',icon:'🎢',name:'Coaster',items:['station',...Object.keys(CTYPES).filter(k=>k!=='classic').map(k=>'cs_'+k)]},
  {id:'food',icon:'🍔',name:'Food',items:['burger','hotdog','pizza','fries','popcorn','candy','donut','icecream','drink','smoothie','coffee']},
  {id:'fac',icon:'🚻',name:'Facilities',items:['toilet','toilet2','atm','info','firstaid','gift','wfountain','bench','bin','lamp']},
@@ -637,7 +645,7 @@ function decide(g){
    if(b.price>g.money||b.price>(b.exc*1.8+1)*1.35){if(b.price>(b.exc*1.8+1)*1.35)rejP++;continue}
    if(b.int>g.pref+2.5){rejS++;continue}
    const a=nearAccess(b,B);if(!a)continue;
-   const s=b.exc+persBonus(g,b)+(b.tb||0)+Math.random()*3-a.d*0.05;if(s>bs){bs=s;best={b,a}}
+   const s=b.exc+persBonus(g,b)+(b.tb||0)+(isWet(b)?wetPop():0)+Math.random()*3-a.d*0.05;if(s>bs){bs=s;best={b,a}}
   }
   if(!best){if(rejP>0&&rejS===0)moan(g,'price','The rides are too expensive!');else if(rejS>0&&rejP===0)moan(g,'scary')}
  }
@@ -746,6 +754,7 @@ function updateRide(b,dt){
   for(const g of b.riders){
    g.state='walk';g.goal=null;g.route=[];
    let h=b.exc*2.2;if(b.int>g.pref+1)h-=8;
+   if(isWet(b)){const tp=wxTemp();if(tp>=18){h+=3;g.thirst=Math.max(0,g.thirst-10);if(Math.random()<.35)moan(g,'praise',['So refreshing!','What a splash! I am cooled right off.','Soaked and loving it!'][Math.floor(Math.random()*3)])}else if(tp<10){h-=7;if(Math.random()<.4)moan(g,'scary',['Brrr, I am soaked and freezing!','Too cold for getting wet!'][Math.floor(Math.random()*2)])}}
    g.happy=clamp(g.happy+h,0,100);g.thirst=Math.min(100,g.thirst+6);
    if(g.happy>85&&Math.random()<.4)moan(g,'praise');
    chooseNext(g);
@@ -829,6 +838,8 @@ function update(dt){
  updateParts(dt);
  for(const b of S.blds){
   if(b.kind==='ride'&&b.state==='running'&&!b.draft){b.et=(b.et||0)-dt;if(b.et<=0){b.et=rnd(.5,1.2);addPart({type:'emoji',e:['😱','🎉','😄','🙌','🤩'][Math.floor(Math.random()*5)],x:b.x+.5+Math.random()*(b.w),y:b.y+.5+Math.random()*(b.h),z:(b.type==='coaster'?30:80),vx:0,vy:0,vz:22,life:1.6})}}
+  if(isWet(b)&&b.state==='running'&&!b.draft&&b.type!=='coaster'){b.et2=(b.et2||0)-dt;const ff=b.t/b.dur;if(b.et2<=0&&(b.type!=='logflume'||(ff>.6&&ff<.85))){b.et2=.07;addPart({type:'drop',x:b.x+.5+Math.random()*b.w,y:b.y+.5+Math.random()*b.h,z:8,vx:rnd(-.3,.3),vy:rnd(-.3,.3),vz:rnd(35,60),g:150,life:.8})}}
+  if(b.type==='coaster'&&b.ct==='water'&&b.state==='running'&&!b.draft){b.et2=(b.et2||0)-dt;if(b.et2<=0){b.et2=.12;const sm=buildSamples(b),pp=samplePos(sm,(b.t/b.dur)*sm.T);if(pp[2]<ZS*1.5)addPart({type:'drop',x:pp[0],y:pp[1],z:6,vx:rnd(-.3,.3),vy:rnd(-.3,.3),vz:rnd(35,60),g:150,life:.8})}}
   if(b.type==='fountain'||b.type==='wfountain'){b.et=(b.et||0)-dt;if(b.et<=0){b.et=.08;const a=Math.random()*6.28;addPart({type:'drop',x:b.x+.5,y:b.y+.5,z:12,vx:Math.cos(a)*.25,vy:Math.sin(a)*.25,vz:rnd(35,55),g:150,life:.7})}}
  }
  for(const f of S.floaters)f.t+=dt;
@@ -1022,6 +1033,20 @@ const STK=[
  ['launch','🚀','Blast off','Build a launch coaster.',()=>coasters().some(b=>b.ct==='launch')],
  ['foodie','🍔','Foodie','Have 8 different food or drink stalls.',()=>new Set(S.blds.filter(b=>!b.draft&&b.kind==='shop'&&(b.def.serves.includes('food')||b.def.serves.includes('drink'))).map(b=>b.type)).size>=8]
 ];
+let crSort='inc',crAll=false;
+function coasterTable(){
+ const list=S.blds.filter(b=>!b.draft&&b.kind==='ride'&&(crAll||b.type==='coaster'));
+ const key={inc:b=>b.income,exc:b=>b.exc,int:b=>b.int}[crSort];
+ list.sort((a,b)=>key(b)-key(a));
+ const bestI=Math.max(0,...list.map(b=>b.income)),bestE=Math.max(0,...list.map(b=>b.exc)),bestN=Math.max(0,...list.map(b=>b.int));
+ const th=(k,t)=>'<button data-a="crs:'+k+'" style="padding:4px 2px;white-space:nowrap;border-radius:8px;border:0;background:'+(crSort===k?'#f59f00':'#3a4570')+';color:'+(crSort===k?'#222':'#fff')+';font-weight:700">'+t+(crSort===k?' ▼':'')+'</button>';
+ let h='<h2>📊 '+(crAll?'Ride':'Coaster')+' ratings</h2><p>Tap a row to jump to the ride. The best earner is highlighted in gold.</p><div class="btns" style="margin:6px 0"><button data-a="crall">'+(crAll?'Show coasters only':'Show all rides')+'</button></div>';
+ if(!list.length)return h+'<p>You have not built any '+(crAll?'rides':'coasters')+' yet. Build one and come back!</p><div class="btns"><button data-a="main">← Back</button></div>';
+ h+='<div style="display:grid;grid-template-columns:26px 1fr 62px 62px 84px;gap:4px;align-items:center;font-size:12px"><b>#</b><b>Ride</b>'+th('exc','Exc')+th('int','Int')+th('inc','Income')+'</div>';
+ h+=list.map((b,i)=>{const top=b.income>0&&b.income===bestI,nm=(b.type==='coaster'?CT(b).e:b.def.icon)+' '+esc(rideName(b));
+  return '<div class="crrow" data-a="crv:'+b.id+'" style="cursor:pointer;display:grid;grid-template-columns:26px 1fr 62px 62px 84px;gap:4px;align-items:center;margin-top:4px;background:'+(top?'linear-gradient(90deg,#8a6300,#c79100)':'#2b3766')+';border:'+(top?'2px solid #ffd43b':'0')+'"><b>'+(top?'👑':i+1)+'</b><span style="text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+nm+(b.broken?' 🔧':'')+'<div style="font-size:10px;opacity:.8">'+b.runs+' runs, $'+b.price+' ticket'+(b.runs?', $'+Math.round(b.income/b.runs)+'/run':'')+'</div></span><span>'+b.exc+(b.exc===bestE&&list.length>1?' 🔥':'')+'</span><span>'+b.int+(b.int===bestN&&list.length>1?' 😱':'')+'</span><b>'+fmt(b.income)+'</b></div>'}).join('');
+ return h+'<p style="font-size:11px;opacity:.8">🔥 most exciting · 😱 most intense · 👑 best earner</p><div class="btns"><button data-a="main">← Back</button></div>';
+}
 function checkStickers(){for(const [id,e,n,,c] of STK){if(S.stk[id])continue;let ok=false;try{ok=c()}catch(_){}if(ok){S.stk[id]=1;S.money+=150;toast('📒 New sticker: '+e+' '+n+'  +$150','good')}}}
 const RIV=[{n:'Fun Fiesta',b:36,g:.55},{n:'Splash Kingdom',b:42,g:.7},{n:'Thunder Valley',b:28,g:.95},{n:'Candy Land',b:48,g:.45},{n:'Mega Marvel',b:40,g:.85}];
 function rivalScore(r,i){const d=S.day;return Math.min(97,(r.b+r.g*d*(1+.15*Math.sin(d*.7+i)))*(1+S.diff*.06))}
@@ -1174,6 +1199,7 @@ const TIPS=[
   'Inversions need speed. Build a hill with ▲ then a big ▼ drop first. Loops need a drop of 2 levels, corkscrews and barrel rolls need 1.',
   'Use ⤴ Steep up and ⤵ Steep drop for extra tall hills and scary drops. Too much intensity scares some guests away.',
   'There are 13 coaster types in the Coaster tab: wooden, mine train, kiddie, bobsled, spinning, wing, dive, launch, inverted, floorless, flying and giga. Research unlocks the fancy ones.',
+  'Water rides (💦 Splash Pad, 🪵 Log Flume, 🛶 River Rapids, 🌊 Water Coaster) are packed in hot weather and nearly empty in winter. Guests who get soaked in the cold get grumpy!',
   'Launch coasters can do loops without a big hill first. Dive coasters love steep drops. Kiddie and mine train coasters are gentle and perfect for little guests.',
   'Taller coasters with more drops are more exciting, but also more intense. Check both numbers.',
   'Rides break down sometimes 🔧. Tap the ride and press Repair to fix it quickly, or wait for the mechanic.',
@@ -1357,6 +1383,9 @@ function drawB(b,t,ghost){
   case'haunted':drawHaunted(b,x,y,cx,cy,t);break;
   case'pirate':drawPirate(b,x,y,cx,cy);break;
   case'droptower':drawDrop(b,x,y,cx,cy);break;
+  case'splashpad':drawSplashpad(b,x,y,cx,cy);break;
+  case'logflume':drawFlume(b,x,y,cx,cy);break;
+  case'rapids':drawRapids(b,x,y,cx,cy);break;
   case'station':ROT=null;drawStation(b,b.x,b.y);break;
   }
  }finally{ROT=null}
@@ -1510,6 +1539,45 @@ function drawPirate(b,x,y,cx,cy){
  poly([P(sxg,cy,sz+30),P(sxg+.1,cy+.35,sz+10),P(sxg+.1,cy-.35,sz+10)],'#f8f9fa','#adb5bd');
  circle(P(cx,cy,hz),4,'#ffd43b');
 }
+function drawSplashpad(b,x,y,cx,cy){
+ box(x+.02,y+.02,1.96,1.96,0,3,'#ced4da','#adb5bd','#868e96');
+ quad(x+.12,y+.12,x+1.88,y+1.88,3,'#74c0fc');
+ quad(x+.3,y+.3,x+.8,y+.8,3.1,'#4dabf7');quad(x+1.2,y+1.2,x+1.7,y+1.7,3.1,'#ffd43b');quad(x+1.2,y+.3,x+1.7,y+.8,3.1,'#f783ac');
+ const on=b.state==='running';
+ for(const [px,py,c] of [[.55,.55,'#e63946'],[1.45,.55,'#f08c00'],[.55,1.45,'#2f9e44']]){
+  line(P(x+px,y+py,3),P(x+px,y+py,26),'#6c757d',2);
+  const h=on?8+Math.abs(Math.sin(b.ang*2+px*5))*14:3,tp=P(x+px,y+py,26);
+  poly([[tp[0]-10,tp[1]+3],[tp[0],tp[1]-8],[tp[0]+10,tp[1]+3]],c,'rgba(0,0,0,.3)');
+  if(on){ctx.strokeStyle='rgba(190,230,255,.9)';ctx.lineWidth=1.4;for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(tp[0],tp[1]+3);ctx.quadraticCurveTo(tp[0]+k*8,tp[1]-h,tp[0]+k*13,tp[1]+14);ctx.stroke()}}
+ }
+ emoji('🌈',P(x+1,y+1,50),13);
+}
+function drawFlume(b,x,y,cx,cy){
+ box(x+.02,y+.02,3-.04,2-.04,0,2,'#a5d8ff','#74c0fc','#4dabf7');
+ const pts=[[.25,1,4],[1.2,1,50],[1.55,1,50],[2.45,1,6],[2.8,1,4]];
+ for(let i=0;i<pts.length;i++){const a=pts[i];if(a[2]>6){const g0=P(x+a[0],y+a[1],2),g1=P(x+a[0],y+a[1],a[2]);line(g0,g1,'#8d5524',2.5)}}
+ for(let i=0;i<pts.length-1;i++){const a=pts[i],c=pts[i+1],A=P(x+a[0],y+a[1],a[2]),C=P(x+c[0],y+c[1],c[2]);line([A[0],A[1]+2],[C[0],C[1]+2],'#8d5524',8);line(A,C,'#4dabf7',4.5)}
+ quad(x+2.1,y+.4,x+2.95,y+1.6,3,'#339af0');
+ const f=b.state==='running'?b.t/b.dur:0,seg=[0,.45,.55,.7,1];
+ let k=0;while(k<3&&f>seg[k+1])k++;
+ const u=b.state==='running'?clamp((f-seg[k])/(seg[k+1]-seg[k]),0,1):0,a=pts[k],c=pts[Math.min(k+1,4)];
+ const lx=a[0]+(c[0]-a[0])*u,lz=a[2]+(c[2]-a[2])*u,lp=P(x+lx,y+1,lz+3);
+ ctx.fillStyle='#a9713a';ctx.strokeStyle='#5c3a0b';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(lp[0],lp[1]-3,9,4.5,0,0,6.2832);ctx.fill();ctx.stroke();
+ circle([lp[0]-3,lp[1]-7],2.2,'#f1c27d');circle([lp[0]+3,lp[1]-7],2.2,'#e63946');
+ emoji('💦',P(x+2.5,y+1,22),12);
+}
+function drawRapids(b,x,y,cx,cy){
+ box(x+.02,y+.02,3-.04,3-.04,0,2,'#868e96','#6c757d','#495057');
+ quad(x+.15,y+.15,x+2.85,y+2.85,2,'#4dabf7');
+ quad(x+.95,y+.95,x+2.05,y+2.05,3,'#2f9e44');bx(x+1.2,y+1.2,.5,.5,3,12,'#868e96');
+ emoji('🌴',P(x+1.55,y+1.55,24),14);
+ for(let k=0;k<4;k++){
+  const a=(b.state==='running'?b.ang*.9:b.ang*.12)+k*1.5708,rx=cx+Math.cos(a)*1.05,ry=cy+Math.sin(a)*1.05,p=P(rx,ry,4);
+  ctx.fillStyle='#f4511e';ctx.strokeStyle='#7f2a10';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(p[0],p[1]-2,8,4.5,0,0,6.2832);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffd8cc';ctx.beginPath();ctx.ellipse(p[0],p[1]-2.5,4.5,2.4,0,0,6.2832);ctx.fill();
+  if(b.riders.length>k*2){circle([p[0]-2,p[1]-6],2,'#f1c27d');circle([p[0]+2.5,p[1]-6],2,'#e63946')}
+ }
+}
 function drawDrop(b,x,y,cx,cy){
  bx(x+.15,y+.15,.7,.7,0,6,'#495057');
  bx(x+.35,y+.35,.3,.3,6,118,'#dee2e6');
@@ -1635,6 +1703,11 @@ function drawCar(st,q,cc,k,t,full,run,f){
   body(11,8,0,0,'#8d6e63');ctx.fillStyle=cc;ctx.fillRect(x-5.5,y-8,11,2);ctx.fillStyle='#5d4037';ctx.fillRect(x-5.5,y-3,11,1.3);
   circle([x-4,y+.3],1.6,'#3e2723');circle([x+4,y+.3],1.6,'#3e2723');
   if(full){hd(-2,-10);hd2(2.5,-10)}
+ }else if(st==='water'){
+  ctx.fillStyle='#e8590c';ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y-3,8,5,0,0,6.2832);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffd8a8';ctx.beginPath();ctx.ellipse(x,y-3.5,5,3,0,0,6.2832);ctx.fill();
+  if(full){hd(-2,-7);hd2(2.5,-7)}
+  if(run&&k===0){circle([x-9,y+1],1.2,'rgba(220,240,255,.9)');circle([x+9,y],1,'rgba(220,240,255,.9)')}
  }else if(st==='bob'){
   body(14,6,0,0,cc);ctx.fillStyle=cc;ctx.beginPath();ctx.moveTo(x+7,y-6);ctx.lineTo(x+12,y-3);ctx.lineTo(x+7,y);ctx.fill();ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(x-6,y-5.5,12,1.5);
   if(full){hd(-3,-8);hd2(2,-8)}
@@ -2151,7 +2224,7 @@ function showInfo(){
  if(!sel||sel.removed){p.style.display='none';return}
  p.style.display='block';
  const o=sel.kind==='office';
- $('inT').textContent=sel.def.icon+' '+(sel.type==='coaster'?CT(sel).e+' '+CT(sel).n:sel.def.name);
+ $('inT').textContent=sel.type==='coaster'?CT(sel).e+' '+CT(sel).n:sel.def.icon+' '+sel.def.name;
  const nm=sel.kind==='ride'||sel.kind==='shop'||sel.kind==='toilet';
  $('inName').style.display=nm?'block':'none';if(nm&&document.activeElement!==$('inName'))$('inName').value=sel.name||'';
  $('inName').placeholder='Name this '+(sel.kind==='ride'?'ride':sel.kind==='shop'?'shop':'building');
@@ -2180,6 +2253,7 @@ function refreshInfo(){
  }else if(b.kind==='ride'){
   const val=b.exc*1.8+1;
   if(b.type==='coaster'&&b.pieces){const c=k=>b.pieces.filter(p=>p.t===k).length;if(c('loop')+c('cork')+c('barrel'))h+='Inversions: '+c('loop')+' loop, '+c('cork')+' corkscrew, '+c('barrel')+' roll<br>'}
+  if(isWet(b)){const wp=wetPop();h+='💦 Today: '+(wp>=2.5?'<b>Everyone wants a splash!</b>':wp>=0?'Fairly popular':wp>-3?'Quiet, a bit chilly':'Nearly deserted, it is freezing')+'<br>'}
   if(b.th)h+='<b>'+THEMES[b.th][0]+' '+THEMES[b.th][1]+' bonus: +'+b.tb.toFixed(1)+' excitement</b>'+(MATCH[b.type]===b.th?' (perfect match!)':'')+'<br>';
   h+='Excitement <b>'+b.exc+'</b><br>Intensity <b>'+b.int+'</b><br>Capacity '+b.cap+', ride time '+b.dur+'s<br>Riders now: '+b.riders.length+'<br>Runs: '+b.runs+'<br>Earned: <b>'+fmt(b.income)+'</b><br>';
   h+=b.price>val*1.35?'<span class="warn">Price too high, guests will refuse.</span><br>':'Fair price up to about $'+Math.floor(val*1.35)+'.<br>';
@@ -2229,10 +2303,12 @@ function showMenu(view){
  const box=$('menuBox');let h='';
  if(view==='main'){
   h='<h2>🎢 '+esc(S.name)+'</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
-  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
+  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="coasters">📊 Coaster ratings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
  }else if(view==='album'){
   const n=STK.filter(x=>S.stk[x[0]]).length;
   h='<h2>📒 Sticker album</h2><p>You have <b>'+n+'</b> of '+STK.length+' stickers. Each new sticker pays $150!</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">'+STK.map(x=>{const got=S.stk[x[0]];return '<div style="padding:8px;border-radius:12px;text-align:center;background:'+(got?'#2f6b4a':'#2b3350')+';opacity:'+(got?1:.7)+'"><div style="font-size:30px">'+(got?x[1]:'❓')+'</div><b style="font-size:12px">'+(got?x[2]:'???')+'</b><div style="font-size:11px;opacity:.85">'+x[3]+'</div></div>'}).join('')+'</div><div class="btns"><button data-a="main">← Back</button></div>';
+ }else if(view==='coasters'){
+  h=coasterTable();
  }else if(view==='rank'){
   const l=rankList();
   h='<h2>🏆 Park rankings</h2><p>Your rating (0 to 100) against rival parks. Rivals get better every day!</p>'+l.map((x,i)=>'<div class="rrow" style="background:'+(x.me?'#7a5b00':'#2b3766')+';border-radius:12px;display:flex"><b style="width:28px">#'+(i+1)+'</b><span style="flex:1">'+(x.me?'⭐ ':'')+esc(x.n)+'</span><b>'+x.v+'</b></div>').join('')+'<div class="btns"><button data-a="main">← Back</button></div>';
@@ -2273,6 +2349,9 @@ $('menu').addEventListener('click',e=>{if(e.target.id==='menu'&&S&&!$('menuBox')
 $('menuBox').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='resume'){menuOpen=false;$('menu').style.display='none';save()}
+ else if(a.startsWith('crs:')){crSort=a.slice(4);showMenu('coasters')}
+ else if(a==='crall'){crAll=!crAll;showMenu('coasters')}
+ else if(a.startsWith('crv:')){const bb=S.blds.find(x=>x.id==+a.slice(4));menuOpen=false;$('menu').style.display='none';if(bb){const q=P(bb.x+bb.w/2,bb.y+bb.h/2,0);cam.x=W/2-q[0]*cam.z;cam.y=H/2-q[1]*cam.z;sel=bb;showInfo()}}
  else if(a.startsWith('hire:')){hireStaff(a.slice(5));showMenu('staff');hud()}
  else if(a.startsWith('fire:')){fireStaff(a.slice(5));showMenu('staff')}
  else if(a.startsWith('fund:')){S.res.lvl=+a.slice(5);showMenu('research')}
