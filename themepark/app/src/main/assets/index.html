@@ -1630,31 +1630,62 @@ function samplePos(sm,u){
  const a=sm[i],c=sm[(i+1)%n],end=i<n-1?sm[i+1].s:T,len=(end-a.s)||1,f=(u-a.s)/len;
  return [a.x+(c.x-a.x)*f,a.y+(c.y-a.y)*f,a.z+(c.z-a.z)*f];
 }
-function rails(s){
- const rho=s.rho||.07,cr=Math.cos(s.roll),sr=Math.sin(s.roll),ox=s.nx*rho*cr,oy=s.ny*rho*cr,oz=(s.rho?6:3.2)*sr;
+function rails(s,g){
+ const rho=s.rho||.07*(g===undefined?1:g),cr=Math.cos(s.roll),sr=Math.sin(s.roll),ox=s.nx*rho*cr,oy=s.ny*rho*cr,oz=(s.rho?6:3.2)*sr;
  return [P(s.x+ox,s.y+oy,s.z+2+oz),P(s.x-ox,s.y-oy,s.z+2-oz)];
+}
+/* track look per coaster type: sp spine width, rail rail width, tie spacing, g rail gauge, tw tie width, tc tie colour, rc rail colour, sup support style */
+const TRK={
+ classic:{sp:4.5,rail:2.3,tie:9,g:1,sup:'tube'},
+ wood:{sp:0,rail:2.8,tie:4,g:1.5,tw:2.6,tc:'#6b4423',rc:'#c58b4b',sup:'lat'},
+ mine:{sp:0,rail:1.7,tie:5,g:1.2,tw:2.1,tc:'#5d4037',rc:'#c7c7c7',sup:'lat'},
+ kiddie:{sp:3.2,rail:1.8,tie:6,g:.9,alt:1,sup:'tube'},
+ bob:{sp:8,rail:0,tie:0,g:0,tube:1,sup:'mono'},
+ spin:{sp:3,rail:3,tie:14,g:1.3,sup:'tube'},
+ wing:{sp:3,rail:2.8,tie:11,g:1.7,sup:'tube'},
+ dive:{sp:3.5,rail:3.4,tie:12,g:2,sup:'tube2'},
+ launch:{sp:6,rail:1.6,tie:0,g:.8,fin:1,sup:'mono'},
+ inverted:{sp:4.5,rail:2,tie:0,g:.6,box:1,sup:'inv'},
+ floorless:{sp:5,rail:2.4,tie:8,g:1.2,sup:'tube2'},
+ flying:{sp:6.5,rail:1.8,tie:0,g:.5,box:1,sup:'inv'},
+ water:{sp:8,rail:0,tie:0,g:0,tube:1,water:1,sup:'tube'},
+ giga:{sp:5,rail:3,tie:6,g:1.5,truss:1,sup:'truss'}
+};
+function drawSup(K,a,sA,sB){
+ const g0=P(a.x,a.y,0),g1=P(a.x,a.y,a.z),st=K.sup;
+ if(st==='mono'){line(g0,g1,sA,3.4);line([g0[0]-1,g0[1]],[g1[0]-1,g1[1]],sB,1);return}
+ if(st==='inv'){const o=7;line(g0,[g1[0]+o,g1[1]+10],sA,2.6);line([g1[0]+o,g1[1]+10],[g1[0]+1,g1[1]+1],sA,2.6);line([g0[0]+o-1,g0[1]],[g1[0]+o-1,g1[1]+10],sB,.9);return}
+ const w=st==='truss'||st==='tube2'?3:1.5,sw=st==='truss'?2.2:1.6;
+ line([g0[0]-w,g0[1]],[g1[0]-w,g1[1]],sA,sw);line([g0[0]+w,g0[1]],[g1[0]+w,g1[1]],sB,sw);
+ const step=st==='lat'||st==='truss'?ZS:ZS*2;
+ for(let z=step;z<a.z;z+=step){const q=P(a.x,a.y,z);line([q[0]-w,q[1]],[q[0]+w,q[1]],'#868e96',1);
+  if(st==='lat'||st==='truss'){const q2=P(a.x,a.y,Math.min(a.z,z+step));line([q[0]-w,q[1]],[q2[0]+w,q2[1]],'#9a8a6a',.9);line([q[0]+w,q[1]],[q2[0]-w,q2[1]],'#9a8a6a',.9)}}
 }
 function queueCoaster(b,items,t){
  const sm=buildSamples(b),n=sm.length,draft=b.draft;
  const dep=p=>dd(p.x,p.y);
  const ctt=CT(b),cs=ctt.col||COLS[b.col||0],sA=(ctt.sup||['#6c757d','#adb5bd'])[0],sB=(ctt.sup||['#6c757d','#adb5bd'])[1],colA=draft?'#1c5fb8':cs[0],colB=draft?'#339af0':cs[1],colC=draft?'#a5d8ff':cs[2];
+ const K=TRK[b.ct]||TRK.classic;
  for(let i=0;i<n;i++){
   const a=sm[i];
-  if(a.sup&&a.z>0&&i>0)items.push([dep(a)+.01,()=>{const g0=P(a.x,a.y,0),g1=P(a.x,a.y,a.z);line([g0[0]-1.5,g0[1]],[g1[0]-1.5,g1[1]],sA,1.6);line([g0[0]+1.5,g0[1]],[g1[0]+1.5,g1[1]],sB,1.6);for(let z=ZS*2;z<a.z;z+=ZS*2){const q=P(a.x,a.y,z);line([q[0]-1.5,q[1]],[q[0]+1.5,q[1]],'#868e96',1)}}]);
+  if(a.sup&&a.z>0&&i>0)items.push([dep(a)+.01,()=>drawSup(K,a,sA,sB)]);
   if(draft&&i>=n-1)continue;
   const c=sm[(i+1)%n];
   items.push([Math.max(dep(a),dep(c))+.02,()=>{
    const A=P(a.x,a.y,a.z+2),C=P(c.x,c.y,c.z+2);
    if(a.z>0||c.z>0){const G0=P(a.x,a.y,0),G1=P(c.x,c.y,0);line([G0[0]+4,G0[1]+2],[G1[0]+4,G1[1]+2],'rgba(10,30,15,.2)',5)}
    ctx.lineCap='round';
-   line([A[0],A[1]+3],[C[0],C[1]+3],colA,4.5);
-   const ra=rails(a),rc=rails(c);
-   const len=Math.hypot(C[0]-A[0],C[1]-A[1]),nt=Math.max(1,Math.round(len/9));
-   ctx.lineCap='butt';
-   for(let k=0;k<nt;k++){const u=(k+.5)/nt;line([ra[0][0]+(rc[0][0]-ra[0][0])*u,ra[0][1]+(rc[0][1]-ra[0][1])*u],[ra[1][0]+(rc[1][0]-ra[1][0])*u,ra[1][1]+(rc[1][1]-ra[1][1])*u],colA,1.7)}
-   ctx.lineCap='round';
-   line(ra[0],rc[0],colB,2.3);line(ra[1],rc[1],colB,2.3);
-   line([ra[0][0],ra[0][1]-.8],[rc[0][0],rc[0][1]-.8],colC,.8);
+   const ra=rails(a,K.g),rc=rails(c,K.g);
+   const len=Math.hypot(C[0]-A[0],C[1]-A[1]);
+   if(K.sp){line([A[0],A[1]+3],[C[0],C[1]+3],K.alt&&i%2?colB:colA,K.sp);if(K.tube){line([A[0],A[1]+1.2],[C[0],C[1]+1.2],colC,K.sp*.32)}if(K.water){line([A[0],A[1]+3.5],[C[0],C[1]+3.5],'#74c0fc',K.sp*.45)}if(K.fin){ctx.setLineDash([3,3]);line([A[0],A[1]+.5],[C[0],C[1]+.5],'#fff',1.3);ctx.setLineDash([])}if(K.box)line([A[0],A[1]+5],[C[0],C[1]+5],colB,1.2)}
+   if(K.tie){
+    const nt=Math.max(1,Math.round(len/K.tie));ctx.lineCap='butt';
+    for(let k=0;k<nt;k++){const u=(k+.5)/nt;
+     if(K.truss){const u2=Math.min(1,u+.5/nt);line([ra[0][0]+(rc[0][0]-ra[0][0])*u,ra[0][1]+(rc[0][1]-ra[0][1])*u],[ra[1][0]+(rc[1][0]-ra[1][0])*u2,ra[1][1]+(rc[1][1]-ra[1][1])*u2],colA,1.5)}
+     else line([ra[0][0]+(rc[0][0]-ra[0][0])*u,ra[0][1]+(rc[0][1]-ra[0][1])*u],[ra[1][0]+(rc[1][0]-ra[1][0])*u,ra[1][1]+(rc[1][1]-ra[1][1])*u],K.tc||colA,K.tw||1.7)}
+    ctx.lineCap='round'}
+   if(K.rail){line(ra[0],rc[0],K.rc||colB,K.rail);line(ra[1],rc[1],K.rc||colB,K.rail);
+    line([ra[0][0],ra[0][1]-.8],[rc[0][0],rc[0][1]-.8],colC,.8)}
    if(c.z>a.z+.5&&!a.fix){ctx.setLineDash([2,3]);line([A[0],A[1]+1],[C[0],C[1]+1],'#ffe08a',1.4);ctx.setLineDash([])}
    ctx.lineCap='butt';}]);
  }
