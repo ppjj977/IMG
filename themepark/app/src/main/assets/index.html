@@ -75,6 +75,15 @@ button:disabled{opacity:.4}
 #povV{position:fixed;inset:0;pointer-events:none;display:none;z-index:2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
 body.pov #povBar{display:flex}body.pov #povV{display:block}
 body.pov #goalBox,body.pov #adv{display:none!important}
+#items .card.locked{opacity:.55;filter:grayscale(.7)}
+.rrow{display:flex!important;width:100%;text-align:left;gap:10px;align-items:center;margin:4px 0;padding:8px 10px!important}
+.rrow .bar{height:6px;border-radius:4px;background:#0006;margin-top:3px;overflow:hidden}.rrow .bar i{display:block;height:100%;background:#7dff9a}
+.fund{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.fund button.on{background:linear-gradient(180deg,#ffb703,#e08a00)}
+#ginfo{position:fixed;right:max(8px,env(safe-area-inset-right));top:48px;width:236px;border-radius:14px;padding:10px;display:none;font-size:13px;z-index:6}
+#ginfo .x{position:absolute;right:6px;top:4px;padding:2px 8px}
+#ginfo .nb{height:6px;border-radius:4px;background:#0006;margin:2px 0 5px;overflow:hidden}#ginfo .nb i{display:block;height:100%}
+#dayPill{cursor:pointer}
+.sw{width:26px;height:26px;border-radius:13px;padding:0;border:2px solid #fff6}.sw.on{border-color:#fff}
 #menuX{position:sticky;top:0;float:right;z-index:3;width:38px;height:38px;border-radius:19px;padding:0;font-size:20px;line-height:38px;background:#e0503f;margin:-6px -10px 0 8px}
 #menu h2{margin:0 0 8px}
 #menu h4{margin:12px 0 4px;color:#ffd166}
@@ -107,7 +116,7 @@ body.pov #goalBox,body.pov #adv{display:none!important}
   <div class="pill">💰 <b id="money">$0</b></div>
   <div class="pill">👥 <b id="guests">0</b></div>
   <div class="pill">⭐ <b id="rating">0</b></div>
-  <div class="pill">📅 Day <b id="day">1</b> <span id="clock"></span></div>
+  <div class="pill" id="dayPill">📅 Day <b id="day">1</b> <span id="clock"></span> <span id="wxI"></span></div>
   <button id="fbBtn">📣</button>
   <button id="openBtn" class="closed">🔴 CLOSED</button>
   <div class="pill">🎟️ Entry <button id="ep-">-</button><b id="entry">$5</b><button id="ep+">+</button></div>
@@ -119,7 +128,8 @@ body.pov #goalBox,body.pov #adv{display:none!important}
 <div id="adv" class="glass"><button class="x" id="advX">✖</button><span id="advT"></span></div>
 <div id="toasts"></div>
 <div id="povBar" class="glass"><span id="povT"></span><button id="povX">✕ Exit ride cam</button></div><div id="povV"></div>
-<div id="info" class="glass"><button class="x" id="infoX">✖</button><h3 id="inT"></h3><input id="inName" class="nm" maxlength="22" placeholder="Name this ride"><div id="inB"></div>
+<div id="ginfo" class="glass"><button class="x" id="ginfoX">✖</button><h3 id="giT"></h3><div id="giB"></div><div class="row"><button id="giFollow">🎥 Follow</button></div></div>
+<div id="info" class="glass"><button class="x" id="infoX">✖</button><h3 id="inT"></h3><div id="colRow" class="row" style="display:none"></div><input id="inName" class="nm" maxlength="22" placeholder="Name this ride"><div id="inB"></div>
   <div id="inOffice" style="display:none"><button class="big" id="openBig"></button><div class="meter"><i id="fairMark"></i></div><div id="fairTxt" style="font-size:12px"></div></div>
   <div class="row" id="inPriceRow"><span id="inPL">Price</span> <button id="pp-">-</button><b id="inP"></b><button id="pp+">+</button></div>
   <div class="row"><button id="povI">🎥 Ride cam</button><button id="rotI">⟳ Rotate</button><button id="repI">🔧 Repair $40</button></div>
@@ -157,6 +167,42 @@ const DIFF=[
  {n:'Hard',icon:'🔥',d:'Little cash, very fussy guests, refunds if you overcharge, lots of breakdowns and big bills. Only for experts!',money:4500,refundK:.95,spawn:.7,need:1.6,upkeep:2.1,brk:.1,pat:.6}
 ];
 
+/* ---------- land, research, staff tables ---------- */
+const PS=5,NP=N/PS;
+function newLand(){const a=new Uint8Array(NP*NP);for(let py=8;py<NP;py++)for(let px=4;px<10;px++)a[py*NP+px]=1;return a}
+const owned=(x,y)=>S.land[((y/PS)|0)*NP+((x/PS)|0)]===1;
+const RES={bumper:300,swings:400,ferris:600,haunted:700,pirate:1000,droptower:1600,loop:800,cork:1100,barrel:1100,
+ pizza:250,candy:250,donut:250,icecream:300,smoothie:400,coffee:250,toilet2:400,info:200,firstaid:400,gift:500,
+ blossom:200,hedge:200,balloons:200,statue:400,fountain:400,gazebo:500,ent:500,fireworks:900,themes:700};
+const RESX={loop:['🔄','Loop (coaster)'],cork:['🌀','Corkscrew (coaster)'],barrel:['🔁','Barrel roll (coaster)'],ent:['🎭','Entertainers (staff)'],themes:['🎨','Themed zones']};
+const resIcon=id=>RESX[id]?RESX[id][0]:DEFS[id].icon, resName=id=>RESX[id]?RESX[id][1]:DEFS[id].name;
+const isUnl=id=>{const k=(DEFS[id]&&DEFS[id].kind==='theme')?'themes':id;return !(k in RES)||!!S.unl[k]};
+const RFUND=[{n:'Off',pts:0,cost:0},{n:'Slow',pts:120,cost:60},{n:'Normal',pts:300,cost:160},{n:'Fast',pts:600,cost:350}];
+const STAFF={clean:{n:'Cleaner',e:'🧹',w:35,col:'#2f9e44',d:'Sweeps up litter so paths stay clean and guests stay happy.'},
+ mech:{n:'Mechanic',e:'🔧',w:55,col:'#1c7ed6',d:'Rushes to broken rides and fixes them fast. Fewer breakdowns too.'},
+ ent:{n:'Entertainer',e:'🎭',w:45,col:'#d6336c',d:'Wanders the paths and cheers up every guest nearby.',res:'ent'}};
+/* ---------- seasons, weather, personalities ---------- */
+const SEA=[{n:'Spring',e:'🌸',t:null,base:14,sp:1},{n:'Summer',e:'☀️',t:'rgba(255,225,120,.05)',base:25,sp:1.1},{n:'Autumn',e:'🍂',t:'rgba(210,120,40,.12)',base:12,sp:.95},{n:'Winter',e:'❄️',t:'rgba(225,238,255,.2)',base:2,sp:.8}];
+const WX={
+ sun:{e:'☀️',n:'Sunny',spawn:1,thirst:1.25,hunger:1,happy:0,temp:4,tint:null,d:'Guests get thirsty faster. Sell drinks and ice cream!'},
+ cloud:{e:'⛅',n:'Cloudy',spawn:.9,thirst:.95,hunger:1,happy:0,temp:0,tint:'rgba(60,70,90,.08)',d:'A calm day. Slightly fewer guests.'},
+ rain:{e:'🌧️',n:'Rainy',spawn:.55,thirst:.7,hunger:1.1,happy:-.035,temp:-3,tint:'rgba(30,40,70,.18)',d:'Fewer guests come and they get a bit grumpy. Food stalls help.'},
+ storm:{e:'⛈️',n:'Stormy',spawn:.3,thirst:.7,hunger:1.1,happy:-.08,temp:-4,tint:'rgba(15,20,45,.3)',d:'Very few guests. Coasters and tall rides close until it passes.'},
+ snow:{e:'🌨️',n:'Snowy',spawn:.55,thirst:.6,hunger:1.35,happy:-.02,temp:-6,tint:'rgba(255,255,255,.08)',d:'Guests get hungry faster. Hot food and coffee are popular.'},
+ heat:{e:'🔥',n:'Heatwave',spawn:.8,thirst:1.8,hunger:.9,happy:-.03,temp:9,tint:'rgba(255,150,50,.1)',d:'Guests get very thirsty! Build drinks stalls and water fountains.'}
+};
+const WXW=[{sun:.4,cloud:.25,rain:.35},{sun:.45,heat:.2,cloud:.1,rain:.1,storm:.15},{cloud:.35,rain:.35,sun:.15,storm:.15},{cloud:.3,snow:.45,sun:.25}];
+const STORMY=new Set(['coaster','ferris','swings','droptower','pirate']);
+const seasonOf=d=>Math.floor((d-1)/7)%4;
+function rollWx(sea){let r=Math.random();const w=WXW[sea];for(const k in w){r-=w[k];if(r<=0)return k}return 'sun'}
+const wxTemp=()=>SEA[seasonOf(S.day)].base+WX[S.wx].temp;
+const PERS={thrill:{n:'Thrill seeker',e:'🤘',pref:[6,9],money:[45,110],w:.3,likes:'Loves fast, scary rides and coasters.'},family:{n:'Family guest',e:'👨‍👩‍👧',pref:[2,5],money:[50,120],w:.3,likes:'Likes a mix of medium rides.'},kid:{n:'Kid',e:'🧒',pref:[1,4],money:[10,35],w:.25,sc:.82,likes:'Loves gentle rides. Has little pocket money.'},chill:{n:'Relaxer',e:'😌',pref:[1,3],money:[30,80],w:.15,likes:'Prefers calm rides and hates litter.'}};
+const NAMES=['Mia','Leo','Zoe','Sam','Ava','Max','Ivy','Finn','Ella','Jack','Lily','Noah','Ruby','Theo','Ada','Ben','Isla','Kai','Nora','Owen','Pip','Rosa','Eli','Tess','Joe','Amy','Dan','Eva','Gus','Hana','Ian','Jess','Kit','Liam','Maya','Ned','Olly','Posy','Raj','Sky','Tom','Uma','Vic','Will','Yara','Zac','Bea','Cal'];
+function applyPers(g){let r=Math.random(),k='family';for(const key in PERS){r-=PERS[key].w;if(r<=0){k=key;break}}const d=PERS[k];g.pt=k;g.pref=rnd(d.pref[0],d.pref[1]);g.money=Math.round(rnd(d.money[0],d.money[1]));g.name=NAMES[Math.floor(Math.random()*NAMES.length)];g.sc=d.sc||1}
+function persBonus(g,b){switch(g.pt){case 'thrill':return (b.int>=4?2.2:0)+(b.type==='coaster'?2:0)-(b.int<2?1.5:0);case 'family':return (b.int>=1&&b.int<=4)?1:0;case 'kid':return b.int<=2.5?2.5:-3;case 'chill':return (b.int<=3?1.5:-2)+(b.type==='ferris'?1:0)}return 0}
+const THEMES={1:['🏴‍☠️','Pirate Cove',[214,184,120]],2:['🚀','Space Zone',[96,86,160]],3:['🌴','Jungle',[30,128,66]],4:['🍭','Candy Land',[246,160,196]]};
+const MATCH={pirate:1,haunted:1,droptower:2,swings:2,bumper:2,minigolf:3,playground:3,carousel:4,teacups:4,ferris:4};
+const COLS=[['#5b1a1a','#d62828','#ff9a9a'],['#14315c','#1c7ed6','#a5d8ff'],['#0b3d20','#2f9e44','#b2f2bb'],['#3b1a5c','#7048e8','#d0bfff'],['#5c3a0b','#f08c00','#ffd8a8'],['#1a1a1a','#adb5bd','#ffffff']];
 /* ---------- definitions ---------- */
 const RIDE=(name,icon,cost,w,h,exc,int,dur,cap,price,draw,x)=>Object.assign({name,icon,cost,mode:'place',kind:'ride',w,h,exc,int,dur,cap,price,draw},x||{});
 const SHOP=(name,icon,cost,price,serves,eff,color,roof)=>Object.assign({name,icon,cost,mode:'place',kind:'shop',w:1,h:1,price,serves,color,roof,draw:'shop',sh:28},eff);
@@ -208,6 +254,12 @@ const DEFS={
  fountain:SCN('Fountain','⛲',150,3,'place','fountain',{sym:1,sh:10}),
  gazebo:SCN('Gazebo','🛖',400,4,'place','gazebo',{sym:1,sh:50,w:2,h:2}),
  balloons:SCN('Balloons','🎈',30,1.5,'paint','balloons',{sym:1,sh:30}),
+ fireworks:SCN('Fireworks Launcher','🎆',1500,4,'place','fireworks',{sym:1,sh:20,w:2,h:2}),
+ theme1:{name:'Pirate Zone',cost:12,icon:'🏴‍☠️',mode:'paint',kind:'theme',th:1},
+ theme2:{name:'Space Zone',cost:12,icon:'🚀',mode:'paint',kind:'theme',th:2},
+ theme3:{name:'Jungle Zone',cost:12,icon:'🌴',mode:'paint',kind:'theme',th:3},
+ theme4:{name:'Candy Zone',cost:12,icon:'🍭',mode:'paint',kind:'theme',th:4},
+ theme0:{name:'Clear Zone',cost:0,icon:'🧽',mode:'paint',kind:'theme',th:0},
  office:{name:'Ticket Office',cost:0,icon:'🎟️',kind:'office',w:2,h:1,draw:'office',sh:30}
 };
 const PALETTE=[
@@ -216,7 +268,8 @@ const PALETTE=[
  {id:'coaster',icon:'🎢',name:'Coaster',items:['station']},
  {id:'food',icon:'🍔',name:'Food',items:['burger','hotdog','pizza','fries','popcorn','candy','donut','icecream','drink','smoothie','coffee']},
  {id:'fac',icon:'🚻',name:'Facilities',items:['toilet','toilet2','atm','info','firstaid','gift','wfountain','bench','bin','lamp']},
- {id:'scenery',icon:'🌳',name:'Scenery',items:['tree','pine','blossom','flowers','hedge','balloons','statue','fountain','gazebo']}
+ {id:'scenery',icon:'🌳',name:'Scenery',items:['tree','pine','blossom','flowers','hedge','balloons','statue','fountain','gazebo','fireworks']},
+ {id:'zones',icon:'🎨',name:'Zones',items:['theme1','theme2','theme3','theme4','theme0']}
 ];
 const dims=(def,rot)=>(rot&1)?[def.h,def.w]:[def.w,def.h];
 
@@ -229,7 +282,7 @@ function baseWorld(){
 }
 function newCh(){return [{t:0,sd:1,sv:0},{t:0,sd:1,sv:0}]}
 function blankState(diff){
- return {name:'My Theme Park',diff,money:DIFF[diff].money,day:1,dayT:0,entry:5,open:false,ground:baseWorld(),pst:new Uint8Array(N*N),occ:new Array(N*N).fill(null),blds:[],guests:[],nextId:1,rating:25,
+ return {name:'My Theme Park',req:[],stk:{},fl:{},rank:0,theme:new Uint8Array(N*N),wx:'sun',wxN:'cloud',flash:0,land:newLand(),unl:{},res:{cur:null,prog:0,lvl:1,pm:{}},staff:[],lit:{},litN:0,bins:[],nextSid:1,diff,money:DIFF[diff].money,day:1,dayT:0,entry:5,open:false,ground:baseWorld(),pst:new Uint8Array(N*N),occ:new Array(N*N).fill(null),blds:[],guests:[],nextId:1,rating:25,
   ver:0,spawnT:2,floaters:[],ach:{},goal:0,fb:{},feed:[],fbNew:false,cnt:{toil:0,food:0,drink:0,atm:0,rides:0,sc:0},ch:newCh(),fair:3,connRides:0,excSum:0,avgHappy:50,
   stats:{inc:0,out:0,dayInc:0,dayOut:0,total:0,peak:0,refunds:0,dayRefunds:0,dayTickets:0},reach:null,reachT:0};
 }
@@ -242,7 +295,8 @@ function newGame(diff){
  for(let i=0;i<230;i++){const x=Math.floor(r()*N),y=Math.floor(r()*N);
   if(Math.abs(x-ENTR.x)<=3&&y>N-12)continue;
   if(S.ground[idx(x,y)]===0&&!S.occ[idx(x,y)])addB('tree',x,y,{tv:Math.floor(r()*4)});}
- CB=null;sel=null;gh=null;tool=null;panel='hint';curRot=0;
+ CB=null;sel=null;gh=null;tool=null;panel='hint';curRot=0;selG=null;
+ S.wx='sun';S.wxN=rollWx(0);
  centerCam();advMsg='';advShown=0;advT=0;
  toast('Welcome! Follow the goals at the top left. The park gate starts CLOSED.','good');
 }
@@ -282,12 +336,23 @@ function earn(c,b,wx,wy){
  if(wx!==undefined&&c>0)S.floaters.push({x:wx,y:wy,t:0,txt:'+$'+c});
 }
 
+/* ---------- land buying ---------- */
+function plotCount(){let c=0;for(let i=0;i<S.land.length;i++)c+=S.land[i];return c}
+function plotCost(){return 500+200*Math.max(0,plotCount()-36)}
+function plotOwned(px,py){return px>=0&&py>=0&&px<NP&&py<NP&&S.land[py*NP+px]===1}
+function buyPlot(x,y){
+ if(!inb(x,y))return;const px=(x/PS)|0,py=(y/PS)|0;
+ if(plotOwned(px,py)){toast('You already own this land','bad');return}
+ if(!(plotOwned(px+1,py)||plotOwned(px-1,py)||plotOwned(px,py+1)||plotOwned(px,py-1))){toast('Buy land next to your park first','bad');return}
+ const c=plotCost();if(!spend(c))return;
+ S.land[py*NP+px]=1;S.ver++;confetti(px*PS+2.5,py*PS+2.5,10,40);toast('🏞️ New land bought for '+fmt(c)+'!','good');buildItems();
+}
 /* ---------- placement ---------- */
 function canPlace(def,x,y,rot,ign){
  const [w,h]=dims(def,rot||0);
  for(let dx=0;dx<w;dx++)for(let dy=0;dy<h;dy++){
   const tx=x+dx,ty=y+dy;if(!inb(tx,ty))return false;
-  const i=idx(tx,ty);if(S.ground[i]!==0)return false;
+  const i=idx(tx,ty);if(S.ground[i]!==0||!owned(tx,ty))return false;
   const o=S.occ[i];if(o&&o!==ign)return false;}
  return true;
 }
@@ -311,7 +376,16 @@ function doPaint(id,x,y){
   return;
  }
  const def=DEFS[id];
+ if(def.kind==='theme'){
+  if(!isUnl(id)){toast('Research Themed zones first (🔬 Research)','bad');return}
+  if(!owned(x,y)||S.ground[i]!==0||S.occ[i])return;
+  if(def.th===0){if(S.theme[i]){S.theme[i]=0;S.ver++}return}
+  if(S.theme[i]===def.th)return;
+  if(spend(def.cost)){S.theme[i]=def.th;S.ver++}
+  return;
+ }
  if(def.kind==='path'){
+  if(!owned(x,y))return;
   if(S.ground[i]===1&&S.pst[i]!==def.style&&!S.occ[i]){if(spend(def.cost)){S.pst[i]=def.style;S.ver++}}
   else if(S.ground[i]===0&&!S.occ[i]){if(spend(def.cost)){S.ground[i]=1;S.pst[i]=def.style;S.ver++;}}
   return;
@@ -321,7 +395,8 @@ function doPaint(id,x,y){
 }
 function placeAt(id,x,y){
  const def=DEFS[id],rot=def.sym?0:curRot;
- if(!canPlace(def,x,y,rot)){toast('Cannot build here','bad');return false}
+ if(!isUnl(id)){toast('Research this first (🔬 Research)','bad');return false}
+ if(!canPlace(def,x,y,rot)){const [pw,ph]=dims(def,rot);let un=false;for(let a=0;a<pw;a++)for(let c=0;c<ph;c++)if(inb(x+a,y+c)&&!owned(x+a,y+c))un=true;toast(un?'You need to buy this land first (🏞️ Land)':'Cannot build here','bad');return false}
  if(needsPath(def)&&!pathAdjacent(def,x,y,rot)){toast('Build a path first: this must touch a path so guests can reach it','bad');return false}
  if(id==='station'){
   if(CB){toast('Finish or cancel the coaster you are building','bad');return false}
@@ -364,10 +439,12 @@ function trackTap(x,y){
   finishCoaster();return;
  }
  const i=idx(x,y);
+ if(!owned(x,y)){toast('You need to buy this land first (🏞️ Land)','bad');return}
  if(S.ground[i]!==0||S.occ[i]){toast('That tile is blocked','bad');return}
  let z,type=null,c;
  if(CB.el){
   const e=EL[CB.el];
+  if(!isUnl(CB.el)){toast('Research '+e.name+' first (🔬 Research)','bad');CB.el=null;updateCB();return}
   if(cbSpeed()<e.need){toast('The train needs more speed! Build a hill and drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
   z=h.z;type=CB.el;c=pieceCost(z)+e.cost;
  }else{z=clamp(h.z+CB.dz,0,50);if(h.z+CB.dz>50)toast("Maximum coaster height is 50","bad");c=pieceCost(z)+(Math.abs(CB.dz)===2?20:0)}
@@ -409,11 +486,17 @@ function updateCB(){
  const b=CB.draft,h=cbHead(),sp=cbSpeed();
  $('cbT').textContent='Coaster: '+b.pieces.length+' pieces, $'+b.cost+(b.pieces.length>=7?'  (tap the station to finish)':'');
  for(const d of [2,1,0,-1,-2])$('dz'+d).classList.toggle('on',!CB.el&&CB.dz===d);
- for(const k in EL){const e=EL[k],btn=$(e.btn);btn.classList.toggle('on',CB.el===k);btn.textContent=({loop:'🔄 Loop',cork:'🌀 Corkscrew',barrel:'🔁 Barrel roll'})[k]+' $'+e.cost;btn.style.opacity=sp>=e.need?1:.55}
+ for(const k in EL){const e=EL[k],btn=$(e.btn);btn.classList.toggle('on',CB.el===k);btn.textContent=({loop:'🔄 Loop',cork:'🌀 Corkscrew',barrel:'🔁 Barrel roll'})[k]+' $'+e.cost;btn.style.opacity=(sp>=e.need&&isUnl(k))?1:.55;if(!isUnl(k))btn.textContent='🔒 '+e.name}
  $('cbHint').textContent=CB.el?'Now tap a glowing tile to place the '+EL[CB.el].name.toLowerCase()+'.':(sp>=1?'Speed: '+sp+' levels of drop. Loops need 2, corkscrews and rolls need 1.':'Inversions need speed: climb with ▲ then drop with ▼ first.');
 }
 
 /* ---------- guests ---------- */
+function dropLitter(cx,cy){
+ if(S.litN>=250)return;
+ for(const [bx,by] of S.bins)if(Math.abs(bx-cx)<=3&&Math.abs(by-cy)<=3&&Math.random()<.75)return;
+ const i=idx(cx,cy);if(S.ground[i]!==1)return;
+ S.lit[i]=Math.min(3,(S.lit[i]||0)+1);
+}
 const GCOL=['#e63946','#f4a261','#2a9d8f','#457b9d','#9b5de5','#f15bb5','#fee440','#00bbf9','#ffffff','#80ed99'];
 const SKIN=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac'];
 function spawnGuest(){
@@ -424,6 +507,7 @@ function spawnGuest(){
   hunger:rnd(0,40),thirst:rnd(0,40),toilet:rnd(0,30),happy:rnd(60,90),money:Math.round(rnd(25,90)),pref:rnd(2,8),stay:rnd(160,320),time:0,
   state:'walk',goal:null,route:[],leaving:false,rode:{},col:GCOL[Math.floor(Math.random()*GCOL.length)],skin:SKIN[Math.floor(Math.random()*SKIN.length)],
   ph:Math.random()*6,spd:rnd(1.2,1.8),wait:0,waitT:0,stuck:0,idle:false,leaveT:0,paid:S.entry,vt:rnd(25,45),judged:false,bub:null,bt:0,rides:0,cd:rnd(0,8),ct:rnd(0,2),say:null,good:false};
+ applyPers(g);
  S.guests.push(g);
  chooseNext(g);
 }
@@ -452,6 +536,7 @@ const MOANS={
  scary:{e:'😱',lab:'Too scary',t:['These rides are too scary!','Anything gentler?'],fix:'Add gentle rides like the carousel, teacups and playground.'},
  broken:{e:'🔧',lab:'Broken rides',t:['The ride is broken!','Fix the ride please!'],fix:'Repair broken rides quickly: tap the ride, press Repair.'},
  unhappy:{e:'😠',lab:'Unhappy',t:["I'm not having fun.",'This park is not great.'],fix:'Check food, toilets and queues. Benches, trees and a gift shop help.'},
+ litter:{e:'🗑️',lab:'Litter',t:['Yuck, it is so dirty here!','Somebody clean this up!','Litter everywhere!'],fix:'Hire cleaners 🧹 in the Staff menu and put bins 🗑️ near food stalls.'},
  praise:{e:'😍',lab:'Happy comments',t:['I love this park!','Best day ever!','That was brilliant!'],fix:'Keep it up!'}
 };
 function moan(g,k,txt){
@@ -470,6 +555,7 @@ function checkMoans(g){
  if(g.hunger>75){if(C.food===0)return moan(g,'food');if(g.hunger>92)return moan(g,'food','Not enough food stalls!')}
  if(g.thirst>75){if(C.drink===0)return moan(g,'drink');if(g.thirst>92)return moan(g,'drink','Need more drinks stalls!')}
  if(g.state==='wait'&&g.waitT>8)return moan(g,'queue');
+ if(S.litN>=10&&(S.lit[idx(g.cx,g.cy)]||g.happy<70))return moan(g,'litter');
  if(g.money<8&&g.time>20&&C.atm===0&&!g.leaving)return moan(g,'cash');
  if(g.time>12&&C.rides===0)return moan(g,'nothing');
  if(g.time>40&&C.rides<3&&Math.random()<.4)return moan(g,'boring');
@@ -520,12 +606,12 @@ function decide(g){
  if(!best&&(!need||need==='fun'||need==='cash')&&Math.random()<0.6){
   bs=-1e9;let rejP=0,rejS=0;
   for(const b of S.blds){
-   if(b.kind!=='ride'||b.draft||b.broken)continue;
+   if(b.kind!=='ride'||b.draft||b.broken||(S.wx==='storm'&&STORMY.has(b.type)))continue;
    if((g.rode[b.id]||0)>=2)continue;
    if(b.price>g.money||b.price>(b.exc*1.8+1)*1.35){if(b.price>(b.exc*1.8+1)*1.35)rejP++;continue}
    if(b.int>g.pref+2.5){rejS++;continue}
    const a=nearAccess(b,B);if(!a)continue;
-   const s=b.exc+Math.random()*3-a.d*0.05;if(s>bs){bs=s;best={b,a}}
+   const s=b.exc+persBonus(g,b)+(b.tb||0)+Math.random()*3-a.d*0.05;if(s>bs){bs=s;best={b,a}}
   }
   if(!best){if(rejP>0&&rejS===0)moan(g,'price','The rides are too expensive!');else if(rejS>0&&rejP===0)moan(g,'scary')}
  }
@@ -551,6 +637,8 @@ function chooseNext(g){
 }
 function setTarget(g,nx,ny){g.px=g.cx;g.py=g.cy;g.tx=nx+.5;g.ty=ny+.5;}
 function arrive(g){
+ if(Math.random()<.003)dropLitter(g.cx,g.cy);
+ {const li=S.lit[idx(g.cx,g.cy)];if(li&&!g.leaving)g.happy=Math.max(0,g.happy-(g.pt==='chill'?2.4:1.2))}
  if(g.leaving&&g.cx===ENTR.x&&g.cy===ENTR.y){g.dead=true;return}
  let sc=0;
  for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const x=g.cx+dx,y=g.cy+dy;if(inb(x,y)){const b=S.occ[idx(x,y)];if(b&&b.kind==='scenery')sc+=b.def.bonus}}
@@ -579,6 +667,7 @@ function finishUse(g){
  if(b.kind==='shop'){
   const d=b.def;
   g.money-=b.price;
+  if((d.serves.includes('food')||d.serves.includes('drink'))&&Math.random()<.5)dropLitter(g.cx,g.cy);
   if(b.price>0)earn(b.price,b,b.x+b.w/2,b.y+b.h/2);
   g.hunger=clamp(g.hunger+(d.hunger||0),0,100);g.thirst=clamp(g.thirst+(d.thirst||0),0,100);
   g.money+=d.money||0;
@@ -600,9 +689,13 @@ function updateGuest(g,dt){
  const D=DIFF[S.diff];
  g.time+=dt;if(g.bt>0)g.bt-=dt;else g.say=null;if(g.cd>0)g.cd-=dt;
  if(g.state!=='riding'){g.ct-=dt;if(g.ct<=0){g.ct=rnd(1.5,2.5);if(!g.leaving||g.refund)checkMoans(g)}}
- g.hunger=Math.min(100,g.hunger+0.5*dt*D.need);g.thirst=Math.min(100,g.thirst+0.65*dt*D.need);g.toilet=Math.min(100,g.toilet+0.3*dt*D.need);
+ const WW=WX[S.wx]||WX.sun;
+ g.hunger=Math.min(100,g.hunger+0.5*dt*D.need*WW.hunger);g.thirst=Math.min(100,g.thirst+0.65*dt*D.need*WW.thirst);
+ if(WW.happy)g.happy=clamp(g.happy+WW.happy*dt,0,100);
+ if(S.fwOn)g.happy=Math.min(100,g.happy+.6*dt);g.toilet=Math.min(100,g.toilet+0.3*dt*D.need);
  const un=(g.hunger>80)+(g.thirst>80)+(g.toilet>85);
  g.happy=clamp(g.happy-0.06*dt*D.need-un*0.35*dt*D.need,0,100);
+ if(S.ents)for(const e of S.ents)if(Math.abs(e.x-g.x)<4&&Math.abs(e.y-g.y)<4){g.happy=Math.min(100,g.happy+2*dt);break}
  if(!g.judged&&g.time>g.vt){g.judged=true;judge(g)}
  if(!g.leaving&&g.state!=='riding'&&(g.time>g.stay||(g.money<3&&g.time>25)||g.happy<6)){g.leaving=true;g.goal=null;g.route=[];}
  if(g.leaving){g.leaveT+=dt;if(g.leaveT>60&&g.state==='walk'){g.dead=true;return}}
@@ -632,7 +725,7 @@ function updateRide(b,dt){
    chooseNext(g);
   }
   b.riders=[];b.state='idle';b.runs++;b.t=0;
-  if(Math.random()<DIFF[S.diff].brk){b.broken=true;b.bt=45;toast('🔧 '+rideName(b)+' has broken down! Tap it and press Repair.','bad')}
+  if(Math.random()<DIFF[S.diff].brk*(1-.18*Math.min(4,staffCount('mech')))){b.broken=true;b.bt=45;toast('🔧 '+rideName(b)+' has broken down! Tap it and press Repair.','bad')}
  }}
 }
 
@@ -645,11 +738,13 @@ function connected(b){
  return false;
 }
 function calcRating(){
- let connExc=0,toil=0,food=0,drink=0,sc=0,rides=0,atm=0;
+ let connExc=0,toil=0,food=0,drink=0,sc=0,rides=0,atm=0;S.bins=[];S.litN=Object.keys(S.lit).length;
  for(const b of S.blds){
   if(b.draft)continue;
+  if(b.type==='bin')S.bins.push([b.x,b.y]);
   const c=connected(b);
-  if(b.kind==='ride'&&c&&!b.broken){connExc+=b.exc;rides++}
+  if(b.kind==='ride'){b.tb=0;b.th=0;const cn={};let tot=0;for(let a=b.x-1;a<=b.x+b.w;a++)for(let d2=b.y-1;d2<=b.y+b.h;d2++){if(!inb(a,d2))continue;tot++;const t2=S.theme[idx(a,d2)];if(t2)cn[t2]=(cn[t2]||0)+1}let bt=0,bc=0;for(const k in cn)if(cn[k]>bc){bc=cn[k];bt=+k}if(bt&&bc/tot>=.5){b.th=bt;b.tb=.6+(MATCH[b.type]===bt?.5:0)}}
+  if(b.kind==='ride'&&c&&!b.broken){connExc+=b.exc+(b.tb||0);rides++}
   else if(b.kind==='toilet'&&c)toil++;
   else if(b.kind==='shop'&&c){if(b.def.serves.includes('food'))food++;if(b.def.serves.includes('drink'))drink++;if(b.def.serves.includes('cash'))atm++}
   else if(b.kind==='scenery')sc+=b.def.bonus;
@@ -663,7 +758,7 @@ function calcRating(){
  S.avgHappy=hap;
  const gAmen=S.guests.length/50;
  const amen=(toil?6:0)+(toil>=gAmen?3:0)+(food?7:0)+(drink?5:0)+Math.min(10,sc*0.5);
- const pen=Math.max(0,S.entry-S.fair)*1.5;
+ const pen=Math.max(0,S.entry-S.fair)*1.5+Math.min(12,S.litN*.25);
  S.rating=Math.round(clamp(Math.min(45,connExc*2.2)+amen+hap*0.25-pen,0,100));
 }
 function acceptance(){
@@ -680,17 +775,29 @@ function endDay(){
   else if(b.kind==='toilet')up+=6;
   else if(b.kind==='office')up+=10;
  }
- up=Math.round(up*DIFF[S.diff].upkeep);
+ up+=S.blds.filter(b=>b.type==='fireworks'&&!b.draft).length*40;
+ up=Math.round(up*DIFF[S.diff].upkeep)+staffWages()+(S.res.cur?RFUND[S.res.lvl].cost:0);
  S.money-=up;S.stats.out+=up;S.stats.dayOut+=up;
  toast('Day '+S.day+' done: income $'+S.stats.dayInc+', costs $'+S.stats.dayOut+' (staff & upkeep $'+up+')'+(S.stats.dayRefunds?', refunds: '+S.stats.dayRefunds:''),S.stats.dayInc>=S.stats.dayOut?'good':'bad');
  S.stats.dayInc=0;S.stats.dayOut=0;S.stats.dayRefunds=0;S.stats.dayTickets=0;S.day++;S.dayT=0;
+ {if(S.wx&&WX[S.wx])S.fl[S.wx]=1;updateRank();if(S.day>=3&&S.req.length<2&&Math.random()<.65)genReq();}
+ {const old=seasonOf(S.day-1);S.wx=S.wxN;S.wxN=rollWx(seasonOf(S.day+1));
+  if(seasonOf(S.day)!==old)toast(SEA[seasonOf(S.day)].e+' '+SEA[seasonOf(S.day)].n+' has arrived!','good');
+  if(S.wx==='storm')toast('⛈️ Storm today! Coasters and tall rides are closed until it passes.','bad');
+  else if(S.wx==='heat')toast('🔥 Heatwave! Guests are very thirsty. Drinks stalls sell like crazy.','good');
+  else if(S.wx==='snow')toast('🌨️ Snow today! Guests get hungry, so hot food sells well.','good');
+  else if(S.wx==='rain')toast('🌧️ Rainy day: fewer guests today.');}
  if(S.money<-3000)toast('You are deep in debt! Raise prices or demolish something.','bad');
 }
 function update(dt){
  S.dayT+=dt;if(S.dayT>=DAY)endDay();
  S.spawnT-=dt;
- if(S.spawnT<=0){S.spawnT=Math.max(0.8,7-S.rating/18)/DIFF[S.diff].spawn*rnd(.8,1.2);if(S.open&&S.guests.length<MAXG&&Math.random()<acceptance())spawnGuest();}
+ if(S.spawnT<=0){S.spawnT=Math.max(0.8,7-S.rating/18)/(DIFF[S.diff].spawn*WX[S.wx].spawn*SEA[seasonOf(S.day)].sp)*rnd(.8,1.2);if(S.open&&S.guests.length<MAXG&&Math.random()<acceptance())spawnGuest();}
  for(const b of S.blds)if(b.kind==='ride')updateRide(b,dt);
+ {const night=nightAmt();S.fwOn=false;if(night>.35&&S.open)for(const b of S.blds){if(b.type!=='fireworks'||b.draft)continue;S.fwOn=true;b.fw=(b.fw||0)-dt;if(b.fw<=0){b.fw=rnd(1.2,2.8);const cx=b.x+1,cy=b.y+1,zz=rnd(90,150),hue=['#ff6b6b','#ffd43b','#74c0fc','#8ce99a','#e599f7','#ffa94d'][Math.floor(Math.random()*6)];for(let i=0;i<34;i++){const a=Math.random()*6.283,v=rnd(.2,.9),el=rnd(-.3,1);addPart({type:'spark',x:cx,y:cy,z:zz,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v*.6,vz:el*50,g:55,life:rnd(1,1.7),col:hue})}}}}
+ S.ents=S.staff.filter(x=>x.type==='ent');
+ for(const st of S.staff)updateStaff(st,dt);
+ if(S.res.cur&&S.res.lvl>0){const id=S.res.cur;S.res.prog+=RFUND[S.res.lvl].pts/DAY*dt;if(S.res.prog>=RES[id]){S.unl[id]=1;S.res.cur=null;S.res.prog=0;toast('🔬 Research complete: '+resIcon(id)+' '+resName(id)+' unlocked!','good');const q=tileAt(W/2,H/2);confetti(q.x,q.y,10,60);buildItems()}}
  for(const g of S.guests)updateGuest(g,dt);
  S.guests=S.guests.filter(g=>!g.dead);
  updateParts(dt);
@@ -702,12 +809,193 @@ function update(dt){
  S.floaters=S.floaters.filter(f=>f.t<1.6);
  S.reachT-=dt;if(S.reachT<=0){S.reachT=1;S.reach=bfs(ENTR.x,ENTR.y).dist;calcRating();checkGoals();
   S.stats.peak=Math.max(S.stats.peak,S.guests.length);
+  checkReqs();if(S.fwOn)S.fl.fw=1;checkStickers();
   if(S.rating>=70)ach('r70','Park rating 70+!');
   if(S.guests.length>=150)ach('g150','150 guests in the park!');
   if(S.money>=25000)ach('m25','$25,000 in the bank!');}
  advT-=dt;if(advT<=0){advT=8;advise()}
 }
 
+/* ---------- staff ---------- */
+function staffCount(t){let c=0;for(const s of S.staff)if(s.type===t)c++;return c}
+function staffWages(){let w=0;for(const s of S.staff)w+=STAFF[s.type].w;return w}
+function hireStaff(t,q){
+ const d=STAFF[t];if(d.res&&!isUnl(d.res)){toast('Research '+resName(d.res)+' first','bad');return false}
+ if(staffCount(t)>=12){toast('You have enough '+d.n.toLowerCase()+'s!','bad');return false}
+ if(S.ground[idx(ENTR.x,ENTR.y)]!==1){toast('The entrance path is missing','bad');return false}
+ S.staff.push({id:S.nextSid++,type:t,cx:ENTR.x,cy:ENTR.y,x:ENTR.x+.5,y:ENTR.y+.5,tx:ENTR.x+.5,ty:ENTR.y+.5,route:[],job:null,work:0,ph:Math.random()*6,idle:0,target:null,claim:-1});
+ if(!q)toast(d.e+' '+d.n+' hired! Wages '+fmt(d.w)+' a day','good');return true;
+}
+function fireStaff(t){for(let i=S.staff.length-1;i>=0;i--)if(S.staff[i].type===t){S.staff.splice(i,1);toast('Staff member let go');return true}return false}
+function routeTo(s,B,t){const r=[];let c=t;while(c>=0&&B.prev[c]>=0){r.push(c);c=B.prev[c]}r.reverse();s.route=r}
+function pickJob(s){
+ const B=bfs(s.cx,s.cy);s.target=null;s.claim=-1;
+ if(s.type==='clean'){
+  let bi=-1,bd=1e9;
+  for(const k in S.lit){const i=+k,d=B.dist[i];if(d<0||d>=bd)continue;let taken=false;for(const o of S.staff)if(o!==s&&o.claim===i)taken=true;if(!taken){bd=d;bi=i}}
+  if(bi>=0){routeTo(s,B,bi);s.job='clean';s.claim=bi;return}
+ }
+ if(s.type==='mech'){
+  let bb=null,bd=1e9,ba=null;
+  for(const b of S.blds){if(!b.broken||b.draft)continue;let taken=false;for(const o of S.staff)if(o!==s&&o.target===b)taken=true;if(taken)continue;const a=nearAccess(b,B);if(a&&a.d<bd){bd=a.d;bb=b;ba=a}}
+  if(bb){routeTo(s,B,ba.t);s.job='fix';s.target=bb;return}
+ }
+ s.job=null;
+ const c=[];for(let i=0;i<N*N;i++){const d=B.dist[i];if(d>=3&&d<=12)c.push(i)}
+ if(c.length)routeTo(s,B,c[Math.floor(Math.random()*c.length)]);
+}
+function updateStaff(s,dt){
+ if(s.work>0){s.work-=dt;if(s.work<=0){
+  if(s.job==='clean'){const i=idx(s.cx,s.cy);if(S.lit[i]){S.lit[i]--;if(S.lit[i]<=0)delete S.lit[i]}if(S.lit[i]){s.work=1;return}}
+  else if(s.job==='fix'&&s.target&&s.target.broken&&!s.target.removed){s.target.broken=false;s.target.state='idle';toast('🔧 '+rideName(s.target)+' fixed by a mechanic!','good')}
+  s.job=null;s.target=null;s.claim=-1;
+ }return}
+ const dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy),sp=1.8*dt;
+ if(d>sp){s.x+=dx/d*sp;s.y+=dy/d*sp;s.ph+=dt*10;s.mv=true;return}
+ s.x=s.tx;s.y=s.ty;s.cx=Math.floor(s.x);s.cy=Math.floor(s.y);s.mv=false;
+ if(s.route.length){const n=s.route.shift();if(S.ground[n]===1){s.tx=(n%N)+.5;s.ty=((n/N)|0)+.5}else s.route=[];return}
+ if(s.job==='clean'&&S.lit[idx(s.cx,s.cy)]){s.work=1.1;return}
+ if(s.job==='fix'&&s.target&&s.target.broken&&!s.target.removed&&isAccess(s,s.target)){s.work=2.5;return}
+ s.idle+=dt;if(s.idle>.6){s.idle=0;pickJob(s)}
+}
+function drawStaff(s){
+ const p=P(s.x,s.y,2),d=STAFF[s.type],mv=s.mv,bob=mv?Math.abs(Math.sin(s.ph))*1.4:0,sw=mv?Math.sin(s.ph)*1.8:0;
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p[0]+1,p[1]+.5,4.6,2.1,0,0,6.2832);ctx.fill();
+ ctx.lineCap='round';
+ line([p[0]-1,p[1]-3-bob],[p[0]-1+sw,p[1]],'#26283a',2.2);line([p[0]+1,p[1]-3-bob],[p[0]+1-sw,p[1]],'#26283a',2.2);
+ ctx.lineCap='butt';
+ ctx.fillStyle=d.col;ctx.beginPath();ctx.roundRect?ctx.roundRect(p[0]-3.4,p[1]-10.5-bob,6.8,8,2):ctx.rect(p[0]-3.4,p[1]-10.5-bob,6.8,8);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(p[0]-3.4,p[1]-7.5-bob,6.8,1.2);
+ circle([p[0],p[1]-13.2-bob],3.1,'#f1c27d');
+ if(s.type==='clean'){ctx.fillStyle='#fff';ctx.fillRect(p[0]-3.3,p[1]-16.8-bob,6.6,2);line([p[0]+4,p[1]-4-bob],[p[0]+6.5+(s.work>0?Math.sin(s.ph*3)*2:0),p[1]+.5],'#8d5524',1.3)}
+ else if(s.type==='mech'){ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(p[0],p[1]-14.2-bob,3.6,3.14,6.28);ctx.fill();ctx.fillRect(p[0]-3.8,p[1]-14.4-bob,7.6,1.3)}
+ else{ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.moveTo(p[0]-4,p[1]-15-bob);ctx.lineTo(p[0],p[1]-23-bob);ctx.lineTo(p[0]+4,p[1]-15-bob);ctx.closePath();ctx.fill();circle([p[0],p[1]-23.4-bob],1.4,'#ff6b6b')}
+ if(s.work>0){emoji(s.type==='clean'?'✨':'🔧',[p[0]+5,p[1]-19-bob],9)}
+}
+function drawLitter(vx0,vx1,vy0,vy1){
+ for(const k in S.lit){
+  const i=+k,x=i%N,y=(i/N)|0,c=P(x+.5,y+.5,2);if(c[0]<vx0||c[0]>vx1||c[1]<vy0||c[1]>vy1)continue;
+  const n=S.lit[i];
+  for(let j=0;j<n*2;j++){
+   const q=P(x+.15+hh(x,y,50+j)*.7,y+.15+hh(x,y,60+j)*.7,2),a=hh(x,y,70+j)*3;
+   ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(a);ctx.fillStyle=['#f1f3f5','#ffd43b','#ff8787','#74c0fc'][j%4];ctx.fillRect(-1.6,-1,3.2,2);ctx.restore();
+  }
+ }
+}
+function drawLand(t,vx0,vx1,vy0,vy1){
+ const buying=tool==='land';
+ for(let py=0;py<NP;py++)for(let px=0;px<NP;px++){
+  const own=S.land[py*NP+px]===1,x0=px*PS,y0=py*PS,x1=x0+PS,y1=y0+PS;
+  const c=P(x0+PS/2,y0+PS/2,0);if(c[0]<vx0-120||c[0]>vx1+120||c[1]<vy0-100||c[1]>vy1+100)continue;
+  if(!own){
+   const near=plotOwned(px+1,py)||plotOwned(px-1,py)||plotOwned(px,py+1)||plotOwned(px,py-1);
+   poly([P(x0,y0,0),P(x1,y0,0),P(x1,y1,0),P(x0,y1,0)],near&&buying?'rgba(255,214,102,'+(.25+Math.sin(t*4)*.07)+')':'rgba(8,24,40,.42)');
+   if(near&&buying){ctx.strokeStyle='rgba(255,214,102,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(...P(x0,y0,0));ctx.lineTo(...P(x1,y0,0));ctx.lineTo(...P(x1,y1,0));ctx.lineTo(...P(x0,y1,0));ctx.closePath();ctx.stroke();
+    ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffe08a';const m=P(x0+PS/2,y0+PS/2,0);ctx.fillText('🏞️ '+fmt(plotCost()),m[0],m[1])}
+  }else{
+   const edges=[[plotOwned(px,py-1),x0,y0,x1,y0],[plotOwned(px+1,py),x1,y0,x1,y1],[plotOwned(px,py+1),x0,y1,x1,y1],[plotOwned(px-1,py),x0,y0,x0,y1]];
+   for(const [nb,ax,ay,bx,by] of edges){if(nb)continue;
+    const A=P(ax,ay,0),B=P(bx,by,0);
+    ctx.strokeStyle='rgba(120,80,40,.95)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(A[0],A[1]-7);ctx.lineTo(B[0],B[1]-7);ctx.stroke();
+    ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<=PS;k++){const u=k/PS,q=P(ax+(bx-ax)*u,ay+(by-ay)*u,0);ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0],q[1]-9)}ctx.stroke();
+   }
+  }
+ }
+}
+/* ---------- special visitor requests, sticker album, rival parks ---------- */
+const themeTiles=()=>{let c=0;for(let i=0;i<N*N;i++)if(S.theme[i])c++;return c};
+const hasType=t=>S.blds.some(b=>b.type===t&&!b.draft);
+function reqDone(r){
+ switch(r.k){
+  case 'ride':return hasType(r.a);
+  case 'toilets':return cntKind('toilet')>=r.a;
+  case 'scenery':return cntKind('scenery')>=r.a;
+  case 'coaster':return coasters().some(b=>b.exc>=r.a);
+  case 'fireworks':return hasType('fireworks');
+  case 'zone':return themeTiles()>=r.a;
+  case 'rating':return S.rating>=r.a;
+  case 'staff':return S.staff.length>=r.a;
+  case 'guests':return S.guests.length>=r.a;
+ }
+ return false;
+}
+function reqText(r){
+ switch(r.k){
+  case 'ride':return 'wants a '+DEFS[r.a].name+' in the park';
+  case 'toilets':return 'wants '+r.a+' toilets in the park';
+  case 'scenery':return 'wants '+r.a+' trees, flowers or bushes';
+  case 'coaster':return 'wants a coaster with excitement '+r.a+' or more';
+  case 'fireworks':return 'wants to see fireworks at night';
+  case 'zone':return 'wants a themed zone of '+r.a+' tiles';
+  case 'rating':return 'wants the park rating to reach '+r.a;
+  case 'staff':return 'wants '+r.a+' staff members walking around';
+  case 'guests':return 'wants '+r.a+' guests in the park at once';
+ }
+ return '';
+}
+function genReq(){
+ const c=[];
+ const rides=Object.keys(DEFS).filter(k=>DEFS[k].kind==='ride'&&k!=='coaster'&&isUnl(k)&&!hasType(k));
+ if(rides.length)c.push({k:'ride',a:rides[Math.floor(Math.random()*rides.length)]});
+ c.push({k:'toilets',a:cntKind('toilet')+2});
+ c.push({k:'scenery',a:cntKind('scenery')+10});
+ const bx=Math.max(0,...coasters().map(b=>b.exc));if(coasters().length||S.day>6)c.push({k:'coaster',a:Math.min(9,Math.floor(bx)+1)});
+ if(isUnl('fireworks')&&!hasType('fireworks'))c.push({k:'fireworks',a:1});
+ if(isUnl('themes')&&themeTiles()<12)c.push({k:'zone',a:12});
+ c.push({k:'rating',a:Math.min(95,S.rating+8)});
+ c.push({k:'staff',a:S.staff.length+2});
+ c.push({k:'guests',a:Math.max(30,S.guests.length+25)});
+ const have=new Set(S.req.map(r=>r.k+r.a));const f=c.filter(x=>!have.has(x.k+x.a)&&!reqDone(x));
+ if(!f.length)return;
+ const r=f[Math.floor(Math.random()*f.length)];
+ r.who=NAMES[Math.floor(Math.random()*NAMES.length)];r.exp=S.day+6;r.rw=400+Math.min(S.day,40)*60;
+ S.req.push(r);
+ toast('⭐ Special visitor '+r.who+' '+reqText(r)+'! Reward '+fmt(r.rw),'good');
+ if(S.open){const n=S.guests.length;spawnGuest();if(S.guests.length>n){const g=S.guests[S.guests.length-1];g.vip=true;g.name=r.who;g.stay=900;g.money=200;g.happy=75;r.gid=g.name}}
+}
+function vipFree(r,happy){for(const g of S.guests)if(g.vip&&g.name===r.who){g.vip=false;if(happy){g.say='Thank you!';g.bub='😍';g.bt=4;g.good=true}g.stay=0}}
+function checkReqs(){
+ for(let i=S.req.length-1;i>=0;i--){
+  const r=S.req[i];
+  if(reqDone(r)){S.money+=r.rw;S.stats.reqDone=(S.stats.reqDone||0)+1;toast('⭐ '+r.who+' is thrilled! +'+fmt(r.rw),'good');const q=tileAt(W/2,H/2);confetti(q.x,q.y,10,60);vipFree(r,true);S.req.splice(i,1)}
+  else if(S.day>r.exp){toast('😞 '+r.who+' left disappointed...','bad');vipFree(r,false);S.req.splice(i,1)}
+ }
+}
+const STK=[
+ ['first_ride','🎠','First ride','Build a ride.',()=>cntKind('ride')>=1],
+ ['ride5','🎡','Ride collector','Build 5 rides.',()=>cntKind('ride')>=5],
+ ['first_coaster','🎢','Coaster designer','Open a coaster.',()=>coasters().length>=1],
+ ['loop','🔄','Upside down','Build a coaster with an inversion.',()=>coasters().some(b=>b.pieces.some(q=>q.t))],
+ ['tall','🏔️','Sky high','Build a coaster 30 high.',()=>coasterH()>=30],
+ ['g50','👥','Busy day','Have 50 guests at once.',()=>S.stats.peak>=50],
+ ['g150','🎉','Packed park','Have 150 guests at once.',()=>S.stats.peak>=150],
+ ['rain','🌧️','Rainy day survivor','Get through a rainy day.',()=>S.fl.rain],
+ ['storm','⛈️','Storm chaser','Get through a storm.',()=>S.fl.storm],
+ ['snow','⛄','Snow day','Get through a snowy day.',()=>S.fl.snow],
+ ['heat','🔥','Heatwave hero','Get through a heatwave.',()=>S.fl.heat],
+ ['year','🗓️','A whole year','Play for 28 days.',()=>S.day>=29],
+ ['staff5','👷','Dream team','Hire 5 staff.',()=>S.staff.length>=5],
+ ['sci','🔬','Scientist','Research 5 things.',()=>Object.keys(S.unl).length>=5],
+ ['land','🏞️','Landowner','Own 50 plots.',()=>plotCount()>=50],
+ ['zone','🎨','Designer','Paint 40 zone tiles.',()=>themeTiles()>=40],
+ ['fw','🎆','Fireworks night','See fireworks in your park.',()=>S.fl.fw],
+ ['namer','✏️','Name giver','Name a ride.',()=>S.blds.some(b=>b.name)],
+ ['park','🏷️','Park namer','Give your park a name.',()=>S.name!=='My Theme Park'],
+ ['r90','🌟','Superstar park','Reach rating 90.',()=>S.rating>=90],
+ ['rich','💰','Rich!','Hold $100,000.',()=>S.money>=100000],
+ ['no1','🏆','Number one','Beat all the rival parks.',()=>S.day>=10&&S.rank===1],
+ ['help','⭐','Helper','Make 3 special visitors happy.',()=>(S.stats.reqDone||0)>=3],
+ ['clean','✨','Spotless','Keep it clean with 2 cleaners and 20 guests.',()=>staffCount('clean')>=2&&S.litN===0&&S.guests.length>=20],
+ ['ent3','🎭','Party time','Hire 3 entertainers.',()=>staffCount('ent')>=3],
+ ['pov','🎥','Ride along','Use the ride cam.',()=>S.fl.pov],
+ ['paint','🖌️','Painter','Colour a coaster.',()=>coasters().some(b=>b.col)],
+ ['foodie','🍔','Foodie','Have 8 different food or drink stalls.',()=>new Set(S.blds.filter(b=>!b.draft&&b.kind==='shop'&&(b.def.serves.includes('food')||b.def.serves.includes('drink'))).map(b=>b.type)).size>=8]
+];
+function checkStickers(){for(const [id,e,n,,c] of STK){if(S.stk[id])continue;let ok=false;try{ok=c()}catch(_){}if(ok){S.stk[id]=1;S.money+=150;toast('📒 New sticker: '+e+' '+n+'  +$150','good')}}}
+const RIV=[{n:'Fun Fiesta',b:36,g:.55},{n:'Splash Kingdom',b:42,g:.7},{n:'Thunder Valley',b:28,g:.95},{n:'Candy Land',b:48,g:.45},{n:'Mega Marvel',b:40,g:.85}];
+function rivalScore(r,i){const d=S.day;return Math.min(97,(r.b+r.g*d*(1+.15*Math.sin(d*.7+i)))*(1+S.diff*.06))}
+function rankList(){const a=RIV.map((r,i)=>({n:r.n,v:Math.round(rivalScore(r,i))}));a.push({n:S.name,v:S.rating,me:true});a.sort((x,y)=>y.v-x.v||(x.me?-1:1));return a}
+function updateRank(){const l=rankList(),r=l.findIndex(x=>x.me)+1;if(S.rank&&r!==S.rank&&S.day>2)toast(r<S.rank?'🏆 Your park climbed to #'+r+' of '+l.length+'!':'📉 Your park dropped to #'+r+' of '+l.length,r<S.rank?'good':'bad');S.rank=r}
 /* ---------- goals ---------- */
 const cntKind=k=>S.blds.filter(b=>!b.draft&&b.kind===k).length;
 function pathCount(){let c=0;for(let i=0;i<N*N;i++)if(S.ground[i]===1)c++;return c}
@@ -796,6 +1084,30 @@ function ach(k,t){if(!S.ach[k]){S.ach[k]=1;toast('🏆 '+t,'good');const c=tileA
 
 /* ---------- advisor ---------- */
 const TIPS=[
+ ['Visitors, stickers and rankings',[
+  'Every few days a special visitor arrives with a wish, like a new ride. Grant it before the days run out for a big bonus.',
+  'Collect stickers 📒 for cool things you do. Every sticker pays $150. Find the album in the main menu.',
+  'Check 🏆 Rankings to see how your park compares with rivals. Their ratings go up every day, so keep improving!'
+ ]],
+ ['Staff, research and land',[
+  'Tap 👷 Staff in the main menu to hire cleaners, mechanics and entertainers. They walk the paths by themselves.',
+  'Guests drop litter. Cleaners 🧹 sweep it up. Bins 🗑️ next to food stalls stop a lot of litter before it lands.',
+  'Mechanics 🔧 run to broken rides and fix them fast, and rides break down less often when you have some.',
+  'Entertainers 🎭 cheer up every guest close to them. Research them first in 🔬 Research.',
+  'Locked items show a 🔒. Open 🔬 Research, pick what you want and choose a funding speed. Faster research costs more every day.',
+  'You start with a fenced piece of land. Tap 🏞️ Land and then a darkened square next to your park to buy more. Each plot costs a bit more.'
+ ]],
+ ['Weather and seasons',[
+  'Each season lasts 7 days. Tap the day box at the top to see today and tomorrow\'s weather.',
+  'Hot days make guests thirsty: build drinks stalls and water fountains 🚰. Cold days make them hungry.',
+  'Rain and snow keep guests away. Storms close coasters and tall rides until they pass.'
+ ]],
+ ['Guests, zones and fireworks',[
+  'Tap any guest to read their mind. Thrill seekers love big rides, kids want gentle ones, relaxers hate litter.',
+  'Paint themed zones 🎨 around a ride to give it a bonus. A perfect match, like a pirate ship in Pirate Cove, gives even more.',
+  'Fireworks 🎆 light up the sky at night and make everyone happier. Research them first.',
+  'Tap a coaster to choose its colour.'
+ ]],
  ['Getting started',[
   'Everything you build must touch a path, or guests cannot reach it. A ⚠️ above a building means it is cut off.',
   'Start by dragging a path up from the entrance at the bottom of the map, then put rides and shops right next to it.',
@@ -979,6 +1291,7 @@ function drawB(b,t,ghost){
    const cs=['#ff6b6b','#ffd43b','#4dabf7','#51cf66','#f783ac'];
    for(let i=0;i<5;i++){const a=i*1.3,sw=Math.sin(t*1.4+i)*2;const top=P(cx+Math.cos(a)*.15,cy+Math.sin(a)*.15,40+i*3);top[0]+=sw;line(P(cx,cy,3),top,'rgba(255,255,255,.7)',.8);ctx.fillStyle=cs[i];ctx.beginPath();ctx.ellipse(top[0],top[1]-6,5,6.5,0,0,6.2832);ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(top[0]-1.6,top[1]-8,1.4,2,0,0,6.2832);ctx.fill()}
    bx(x+.4,y+.4,.2,.2,0,4,'#868e96');break}
+  case'fireworks':{bx(x+.1,y+.1,1.8,1.8,0,4,'#495057');for(let i=0;i<3;i++){const a=P(x+.55+i*.42,y+1,4),c2=P(x+.55+i*.42+(i-1)*.12,y+1,24);line(a,c2,'#c92a2a',3.2);circle(c2,1.8,'#ffd43b')}emoji('🎆',P(cx,cy,34),15);break}
   case'statue':
    bx(x+.22,y+.22,.56,.56,0,12,'#ced4da');box(x+.18,y+.18,.64,.64,12,15,'#e9ecef','#c0c6cc','#a6adb4');
    emoji('🗿',P(cx,cy,32),26);break;
@@ -1219,7 +1532,7 @@ function rails(s){
 function queueCoaster(b,items,t){
  const sm=buildSamples(b),n=sm.length,draft=b.draft;
  const dep=p=>dd(p.x,p.y);
- const colA=draft?'#1c5fb8':'#5b1a1a',colB=draft?'#339af0':'#d62828',colC=draft?'#a5d8ff':'#ff9a9a';
+ const cs=COLS[b.col||0],colA=draft?'#1c5fb8':cs[0],colB=draft?'#339af0':cs[1],colC=draft?'#a5d8ff':cs[2];
  for(let i=0;i<n;i++){
   const a=sm[i];
   if(a.sup&&a.z>0&&i>0)items.push([dep(a)+.01,()=>{const g0=P(a.x,a.y,0),g1=P(a.x,a.y,a.z);line([g0[0]-1.5,g0[1]],[g1[0]-1.5,g1[1]],'#6c757d',1.6);line([g0[0]+1.5,g0[1]],[g1[0]+1.5,g1[1]],'#adb5bd',1.6);for(let z=ZS*2;z<a.z;z+=ZS*2){const q=P(a.x,a.y,z);line([q[0]-1.5,q[1]],[q[0]+1.5,q[1]],'#868e96',1)}}]);
@@ -1261,6 +1574,7 @@ function drawGuest(g){
  const p=P(g.x+g.ox,g.y+g.oy,(inb(gx,gy)&&S.ground[idx(gx,gy)]===1)?2:0);
  const mv=g.state==='walk'&&!g.idle,bob=mv?Math.abs(Math.sin(g.ph))*1.4:0,sw=mv?Math.sin(g.ph)*1.8:0;
  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p[0]+1,p[1]+.5,4.2,2,0,0,6.2832);ctx.fill();
+ const scl=g.sc&&g.sc!==1;if(scl){ctx.save();ctx.translate(p[0],p[1]);ctx.scale(g.sc,g.sc);ctx.translate(-p[0],-p[1])}
  ctx.lineCap='round';
  line([p[0]-1,p[1]-3-bob],[p[0]-1+sw,p[1]],'#2f3144',2);line([p[0]+1,p[1]-3-bob],[p[0]+1-sw,p[1]],'#2f3144',2);
  line([p[0]-2.6,p[1]-8.5-bob],[p[0]-3.4-sw*.6,p[1]-5-bob],g.skin,1.5);line([p[0]+2.6,p[1]-8.5-bob],[p[0]+3.4+sw*.6,p[1]-5-bob],g.skin,1.5);
@@ -1269,7 +1583,12 @@ function drawGuest(g){
  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(p[0],p[1]-10-bob,3,7.5);
  circle([p[0],p[1]-12.8-bob],3,g.skin);
  ctx.fillStyle=(g.col==='#ffffff'?'#6b4423':'#3b2a1a');ctx.beginPath();ctx.arc(p[0],p[1]-13.6-bob,3,3.3,6.1);ctx.fill();
- let m=null;if(g.bt>0&&g.say)m=null;else if(g.toilet>85)m='🚻';else if(g.thirst>85)m='🥤';else if(g.hunger>85)m='🍔';else if(g.happy<20)m='😠';
+ if(g.pt==='thrill'){ctx.strokeStyle='#e03131';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(p[0]-3,p[1]-14.4-bob);ctx.lineTo(p[0]+3,p[1]-14.4-bob);ctx.stroke()}
+ else if(g.pt==='kid'){circle([p[0]-3.6,p[1]-13.8-bob],1.4,'#3b2a1a');circle([p[0]+3.6,p[1]-13.8-bob],1.4,'#3b2a1a')}
+ else if(g.pt==='chill'){ctx.fillStyle='#212529';ctx.fillRect(p[0]-2.6,p[1]-13.4-bob,5.2,1.3)}
+ if(g.vip){ctx.font='9px sans-serif'}
+ if(scl)ctx.restore();
+ let m=null;if(g.bt>0&&g.say)m=null;else if(g.toilet>85)m='🚻';else if(g.thirst>85)m='🥤';else if(g.hunger>85)m='🍔';else if(g.happy<20)m='😠';else if(g.vip)m='⭐';
  if(m)emoji(m,[p[0],p[1]-22-bob],10);
 }
 function drawBubble(g){
@@ -1291,6 +1610,7 @@ function drawParts(){
   if(p.type==='steam'){ctx.globalAlpha=.35*(1-k);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q[0],q[1],3+k*7,0,6.2832);ctx.fill();ctx.globalAlpha=1}
   else if(p.type==='emoji'){ctx.globalAlpha=Math.min(1,(1-k)*2);emoji(p.e,q,13);ctx.globalAlpha=1}
   else if(p.type==='conf'){ctx.globalAlpha=1-k*k;ctx.save();ctx.translate(q[0],q[1]);ctx.rotate(p.r+p.t*6);ctx.fillStyle=p.col;ctx.fillRect(-2.5,-1.5,5,3);ctx.restore();ctx.globalAlpha=1}
+  else if(p.type==='spark'){ctx.globalAlpha=Math.max(0,1-k*k);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(q[0],q[1],1.7,0,6.2832);ctx.fill();ctx.globalAlpha=1}
   else if(p.type==='drop'){ctx.globalAlpha=1-k;ctx.fillStyle='#d0ebff';ctx.beginPath();ctx.arc(q[0],q[1],1.4,0,6.2832);ctx.fill();ctx.globalAlpha=1}
  }
 }
@@ -1300,10 +1620,16 @@ const GC=new Array(N*N);
 function drawGrass(x,y){
  const i=idx(x,y);
  if(!GC[i]){const v=hh(x,y,1),l=.93+v*.12+(((x+y)&1)?.025:0);GC[i]='rgb('+(116*l|0)+','+(194*l|0)+','+(76*l|0)+')'}
- tileDia(x,y,GC[i],0);
- ctx.strokeStyle='rgba(30,100,40,.5)';ctx.lineWidth=.9;ctx.beginPath();
+ const th=S.theme[i];
+ if(th){const c=THEMES[th][2],l=.94+hh(x,y,1)*.1+(((x+y)&1)?.03:0);tileDia(x,y,'rgb('+(c[0]*l|0)+','+(c[1]*l|0)+','+(c[2]*l|0)+')',0)}else tileDia(x,y,GC[i],0);
+ ctx.strokeStyle=th===2?'rgba(40,30,90,.35)':'rgba(30,100,40,.5)';ctx.lineWidth=.9;ctx.beginPath();
  for(let k=0;k<3;k++){const p=P(x+.12+hh(x,y,2+k)*.76,y+.12+hh(x,y,9+k)*.76,0);ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]-1.6,p[1]-3.6);ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+1.4,p[1]-3.1);ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+.2,p[1]-4.2)}
  ctx.stroke();
+ if(th){for(let k=0;k<3;k++){const q=P(x+.15+hh(x,y,80+k)*.7,y+.15+hh(x,y,90+k)*.7,0);
+  if(th===1){ctx.strokeStyle='rgba(90,55,20,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q[0]-2,q[1]-1);ctx.lineTo(q[0]+2,q[1]+1);ctx.moveTo(q[0]-2,q[1]+1);ctx.lineTo(q[0]+2,q[1]-1);ctx.stroke()}
+  else if(th===2)circle(q,1,'rgba(255,255,255,.85)');
+  else if(th===3){ctx.strokeStyle='rgba(10,70,30,.6)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.quadraticCurveTo(q[0]-3,q[1]-5,q[0]+1,q[1]-7);ctx.stroke()}
+  else circle(q,1.3,['#fff','#ffd43b','#74c0fc'][k])}}
  const f=hh(x,y,20);
  if(f>.9){const p=P(x+.2+hh(x,y,21)*.6,y+.2+hh(x,y,22)*.6,0);circle([p[0],p[1]-1],1.5,['#ffffff','#ffd43b','#ff8fab','#c9a7ff'][(f*100|0)%4])}
 }
@@ -1423,6 +1749,7 @@ function render(t){
   const c=P(x+.5,y+.5,0);if(c[0]<vx0||c[0]>vx1||c[1]<vy0||c[1]>vy1)continue;
   if(gv===1)drawPath(x,y);else drawGrass(x,y);
  }
+ drawLand(t,vx0,vx1,vy0,vy1);drawLitter(vx0,vx1,vy0,vy1);
  const gdef=tool&&DEFS[tool];
  if(gdef&&gdef.mode==='place'&&gh){
   const rot=gdef.sym?0:curRot,[gw,gh2]=dims(gdef,rot),ok=canBuild(gdef,gh.x,gh.y,rot);
@@ -1449,6 +1776,7 @@ function render(t){
   }]);
  }
  items.push([dd(ENTR.x+.75,ENTR.y+.75),()=>drawGate(t)]);
+ for(const st of S.staff)items.push([dd(st.x,st.y),()=>drawStaff(st)]);
  for(const g of S.guests){if(g.state==='riding')continue;items.push([dd(g.x+g.ox*.5,g.y+g.oy*.5),()=>drawGuest(g)]);if(g.say&&g.bt>0)items.push([1e5+dd(g.x,g.y),()=>drawBubble(g)])}
  if(gh&&gdef&&gdef.mode==='place'&&tool!=='station'){
   const rot=gdef.sym?0:curRot,[gw,gh2]=dims(gdef,rot);
@@ -1483,10 +1811,19 @@ function render(t){
  drawParts();
  for(const f of S.floaters){const p=P(f.x,f.y,30+f.t*30);ctx.globalAlpha=Math.max(0,1-f.t/1.6);ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.strokeStyle=f.bad?'#a82d20':'#1a7a3a';ctx.lineWidth=3;ctx.strokeText(f.txt,p[0],p[1]);ctx.fillText(f.txt,p[0],p[1]);ctx.globalAlpha=1}
  ctx.setTransform(dpr,0,0,dpr,0,0);
+ drawWeather(t);
  const du=duskAmt();
  if(du>.01){ctx.fillStyle='rgba(255,130,40,'+(du*.16)+')';ctx.fillRect(0,0,W,H)}
  if(night>.02){ctx.fillStyle='rgba(12,20,80,'+(night*.4)+')';ctx.fillRect(0,0,W,H)}
  {const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,30,0)');vg.addColorStop(1,'rgba(0,0,30,.32)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H)}
+}
+function drawWeather(t){
+ const sea=SEA[seasonOf(S.day)],w=WX[S.wx],k=S.wx;
+ if(sea.t){ctx.fillStyle=sea.t;ctx.fillRect(0,0,W,H)}
+ if(w.tint){ctx.fillStyle=w.tint;ctx.fillRect(0,0,W,H)}
+ if(k==='rain'||k==='storm'){const st=k==='storm';ctx.strokeStyle='rgba(190,215,255,.55)';ctx.lineWidth=1.2;ctx.beginPath();const n=st?170:100;for(let i=0;i<n;i++){const x=((i*53.7+t*(st?150:70))%(W+120))-60,y=((i*91.3+t*(st?900:620))%(H+80))-40;ctx.moveTo(x,y);ctx.lineTo(x-5,y+13)}ctx.stroke()}
+ if(k==='snow'){ctx.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<90;i++){const x=(i*67.3+Math.sin(t*.8+i)*22+t*12)%(W+40),y=(i*83.1+t*(35+i%5*8))%(H+20);ctx.beginPath();ctx.arc(x,y,1.5+i%3*.6,0,6.2832);ctx.fill()}}
+ if(k==='storm'){if(S.flash>0){ctx.fillStyle='rgba(255,255,255,'+(S.flash*.45)+')';ctx.fillRect(0,0,W,H);S.flash-=.06}else if(Math.random()<.004)S.flash=1}
 }
 function drawGate(t){
  const x=ENTR.x,y=ENTR.y;
@@ -1541,6 +1878,7 @@ function toolMode(){
  if(!tool)return'hand';
  if(tool==='bulldoze')return'paint';
  if(tool==='coaster_track')return'track';
+ if(tool==='land')return'land';
  const d=DEFS[tool];return d?d.mode:'hand';
 }
 const ptrs=new Map();let pinch=null,drag=null,lastPaint=null;
@@ -1593,7 +1931,7 @@ canvas.addEventListener('pointermove',e=>{
  if(!drag)return;
  const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
  if(Math.hypot(dx,dy)>8)drag.moved=true;
- if(drag.mode==='hand'||drag.mode==='track'){
+ if(drag.mode==='hand'||drag.mode==='track'||drag.mode==='land'){
   if(drag.moved){cam.x=drag.cx+dx;cam.y=drag.cy+dy;clampCam()}
  }else if(drag.mode==='paint')paintTo(e.clientX,e.clientY);
  else if(drag.mode==='place')setGhost(e.clientX,e.clientY);
@@ -1604,8 +1942,9 @@ function endPtr(e){
   if(ptrs.size<2){pinch=null;const r=[...ptrs.values()][0];drag=r?{sx:r.x,sy:r.y,moved:true,cx:cam.x,cy:cam.y,mode:'hand'}:null}
   if(ptrs.size===0)drag=null;lastPaint=null;return}
  if(drag&&!drag.moved){
-  if(drag.mode==='hand'){const b=pickBuilding(e.clientX,e.clientY);sel=b;showInfo()}
+  if(drag.mode==='hand'){const gg=pickGuest(e.clientX,e.clientY);if(gg){selG=gg;sel=null;showInfo();showGuest()}else{selG=null;showGuest();const b=pickBuilding(e.clientX,e.clientY);sel=b;showInfo()}}
   else if(drag.mode==='track'){const t=tileAt(e.clientX,e.clientY);trackTap(t.x,t.y)}
+  else if(drag.mode==='land'){const t=tileAt(e.clientX,e.clientY);buyPlot(t.x,t.y)}
  }
  drag=null;lastPaint=null;
 }
@@ -1627,13 +1966,14 @@ function buildTabs(){
  const mk=(label,fn,on)=>{const b=document.createElement('button');b.textContent=label;if(on)b.className='on';b.onclick=fn;t.appendChild(b)};
  mk('✋ Select',()=>{tool=null;panel='hint';gh=null;showConfirm();buildTabs();buildItems()},tool===null&&panel==='hint');
  mk('🧹 Bulldoze',()=>{tool='bulldoze';panel='hint';gh=null;showConfirm();buildTabs();buildItems()},tool==='bulldoze');
- for(const c of PALETTE)mk(c.icon+' '+c.name,()=>{tab=c.id;panel='cat';if(c.id==='coaster'&&CB)tool='coaster_track';else if(tool==='bulldoze'||tool==='coaster_track')tool=null;buildTabs();buildItems();showConfirm()},panel==='cat'&&tab===c.id);
+ mk('🏞️ Land',()=>{tool='land';panel='hint';gh=null;showConfirm();buildTabs();buildItems()},tool==='land');
+ for(const c of PALETTE)mk(c.icon+' '+c.name,()=>{tab=c.id;panel='cat';if(c.id==='coaster'&&CB)tool='coaster_track';else if(tool==='bulldoze'||tool==='coaster_track'||tool==='land')tool=null;buildTabs();buildItems();showConfirm()},panel==='cat'&&tab===c.id);
 }
 function buildItems(){
  const el=$('items');el.innerHTML='';
  if(panel==='hint'){
   const c=document.createElement('div');c.style.cssText='font-size:13px;padding:8px 4px;opacity:.9';
-  c.textContent=tool===null?'Select tool: tap any ride, shop or building to see details, set prices, rotate or demolish it. Drag to move the map.':'Bulldoze: drag over paths and objects to remove them (50% refund). Coasters are removed from the Select tool.';
+  c.textContent=tool==='land'?'Land: tap a darkened square next to your park to buy it. Next plot costs '+fmt(plotCost())+'. You own '+plotCount()+' plots. Drag to move the map.':tool===null?'Select tool: tap any ride, shop or building to see details, set prices, rotate or demolish it. Drag to move the map.':'Bulldoze: drag over paths and objects to remove them (50% refund). Coasters are removed from the Select tool.';
   el.appendChild(c);return;
  }
  const cat=PALETTE.find(c=>c.id===tab);
@@ -1641,6 +1981,7 @@ function buildItems(){
   const d=DEFS[id];const card=document.createElement('div');card.className='card'+(tool===id?' sel':'')+(S.money<d.cost?' poor':'');
   card.innerHTML='<div class="ic">'+d.icon+'</div>'+d.name+'<div class="pr">'+fmt(d.cost)+(d.kind==='path'?' /tile':'')+'</div>';
   card.dataset.id=id;
+  if(!isUnl(id)){card.classList.add('locked');card.innerHTML='<div class="ic">🔒</div>'+d.name+'<div class="pr">Research</div>';card.onclick=()=>{toast('Research '+d.name+' first','bad');showMenu('research')};el.appendChild(card);continue}
   card.onclick=()=>{
    if(id==='station'&&CB){tool='coaster_track';buildTabs();buildItems();showConfirm();return}
    tool=id;panel='cat';gh=null;buildItems();showConfirm();buildTabs();
@@ -1688,23 +2029,47 @@ $('openBtn').onclick=toggleOpen;$('openBig').onclick=toggleOpen;
 $('advX').onclick=()=>{$('adv').style.display='none'};
 $('goalBox').onclick=()=>showMenu('goals');
 $('menuBtn').onclick=()=>showMenu('main');
+$('dayPill').onclick=()=>showMenu('weather');
 $('fbBtn').onclick=()=>showMenu('feedback');
 const rideName=b=>b.name||(b.type==='coaster'?'Roller Coaster':b.def.name);
 const cleanB=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,22);
 let POV=null;
 function startPov(b){
- if(!b||b.removed||b.draft)return;
- POV={b};sel=null;showInfo();cam.z=1.9;document.body.classList.add('pov');povText();
+ if(!b||b.removed||b.draft||b.dead)return;
+ S.fl.pov=1;POV={b};sel=null;selG=null;showInfo();showGuest();cam.z=1.9;document.body.classList.add('pov');povText();
 }
 function stopPov(){POV=null;document.body.classList.remove('pov')}
-function povText(){if(POV)$('povT').textContent='🎥 '+rideName(POV.b)+(POV.b.state==='running'?'':' (waiting for riders)')}
+function povText(){if(POV)$('povT').textContent='🎥 '+(POV.b.pt?POV.b.name:rideName(POV.b)+(POV.b.state==='running'?'':' (waiting for riders)'))}
 function followPov(){
- const b=POV.b;if(b.removed){stopPov();return}
- let wx,wy,wz;const run=b.state==='running';
- if(b.type==='coaster'&&b._pov&&run){wx=b._pov[0];wy=b._pov[1];wz=b._pov[2]}
+ const b=POV.b;if(b.removed||b.dead){stopPov();return}
+ let wx,wy,wz;const run=b.state==='running'||!!b.pt;
+ if(b.pt){wx=b.x+b.ox;wy=b.y+b.oy;wz=8}
+ else if(b.type==='coaster'&&b._pov&&run){wx=b._pov[0];wy=b._pov[1];wz=b._pov[2]}
  else{wx=b.x+(b.w||1)/2;wy=b.y+(b.h||1)/2;wz=b.type==='coaster'?0:40}
  const q=P(wx,wy,wz),tx=W/2-q[0]*cam.z,ty=H*.5-q[1]*cam.z,a=run?.3:.12;
  cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;
+}
+let selG=null;
+function pickGuest(sx,sy){let best=null,bd=20*20;for(const g of S.guests){if(g.state==='riding')continue;const q=P(g.x+g.ox,g.y+g.oy,6),px=q[0]*cam.z+cam.x,py=q[1]*cam.z+cam.y,d=(px-sx)*(px-sx)+(py-sy)*(py-sy);if(d<bd){bd=d;best=g}}return best}
+function thought(g){
+ if(g.leaving)return g.refund?'I want my money back!':'Time to head home...';
+ if(g.state==='riding')return 'Wheeeee!!';
+ if(g.say&&g.bt>0)return g.say;
+ if(g.toilet>70)return 'I really need the toilet!';
+ if(g.thirst>65)return 'So thirsty...';
+ if(g.hunger>65)return 'I could eat a whole burger!';
+ if(g.happy<35)return 'This park is not great.';
+ if(g.happy>80)return "I'm having the best day!";
+ return ({thrill:'Where is the scariest ride?',family:'Let us find something for everyone.',kid:'Can we go on the carousel?',chill:'Lovely day for a stroll.'})[g.pt]||'Nice park!';
+}
+function showGuest(){
+ const p=$('ginfo');
+ if(!selG||selG.dead||POV){p.style.display='none';if(selG&&selG.dead)selG=null;return}
+ const g=selG,d=PERS[g.pt]||PERS.family;p.style.display='block';
+ const mood=g.happy>75?'😄':g.happy>55?'🙂':g.happy>35?'😐':'😠';
+ const bar=(l,v,c)=>'<div>'+l+' <b>'+Math.round(v)+'%</b></div><div class="nb"><i style="width:'+v+'%;background:'+c+'"></i></div>';
+ $('giT').textContent=d.e+' '+g.name+' '+mood;
+ $('giB').innerHTML='<div style="opacity:.85;margin-bottom:4px"><b>'+d.n+'</b>. '+d.likes+'</div>'+bar('Happiness',g.happy,'#7dff9a')+bar('Hunger',g.hunger,'#ffb703')+bar('Thirst',g.thirst,'#4dabf7')+bar('Toilet',g.toilet,'#c77dff')+'Money: <b>'+fmt(Math.floor(g.money))+'</b> · Rides: <b>'+g.rides+'</b><div style="margin-top:6px;padding:6px;border-radius:8px;background:#0004">💭 '+thought(g)+'</div>';
 }
 function showInfo(){
  const p=$('info');
@@ -1716,6 +2081,7 @@ function showInfo(){
  $('inName').style.display=nm?'block':'none';if(nm&&document.activeElement!==$('inName'))$('inName').value=sel.name||'';
  $('inName').placeholder='Name this '+(sel.kind==='ride'?'ride':sel.kind==='shop'?'shop':'building');
  $('povI').style.display=sel.kind==='ride'&&!sel.draft?'inline-block':'none';
+ {const cr=$('colRow');if(sel.type==='coaster'&&!sel.draft){cr.style.display='flex';cr.innerHTML='<span style="font-size:12px">Colour</span>'+COLS.map((c,i)=>'<button class="sw'+((sel.col||0)===i?' on':'')+'" data-c="'+i+'" style="background:'+c[1]+'"></button>').join('')}else cr.style.display='none'}
  const hasPrice=sel.kind==='ride'||sel.kind==='shop'||o;
  $('inPriceRow').style.display=hasPrice?'flex':'none';
  $('inPL').textContent=o?'Entry ticket':'Price';
@@ -1739,6 +2105,7 @@ function refreshInfo(){
  }else if(b.kind==='ride'){
   const val=b.exc*1.8+1;
   if(b.type==='coaster'&&b.pieces){const c=k=>b.pieces.filter(p=>p.t===k).length;if(c('loop')+c('cork')+c('barrel'))h+='Inversions: '+c('loop')+' loop, '+c('cork')+' corkscrew, '+c('barrel')+' roll<br>'}
+  if(b.th)h+='<b>'+THEMES[b.th][0]+' '+THEMES[b.th][1]+' bonus: +'+b.tb.toFixed(1)+' excitement</b>'+(MATCH[b.type]===b.th?' (perfect match!)':'')+'<br>';
   h+='Excitement <b>'+b.exc+'</b><br>Intensity <b>'+b.int+'</b><br>Capacity '+b.cap+', ride time '+b.dur+'s<br>Riders now: '+b.riders.length+'<br>Runs: '+b.runs+'<br>Earned: <b>'+fmt(b.income)+'</b><br>';
   h+=b.price>val*1.35?'<span class="warn">Price too high, guests will refuse.</span><br>':'Fair price up to about $'+Math.floor(val*1.35)+'.<br>';
   if(b.broken)h+='<span class="warn">🔧 Broken down! Mechanic arrives in '+Math.ceil(b.bt)+'s.</span><br>';
@@ -1759,13 +2126,15 @@ $('repI').onclick=()=>{if(sel&&sel.broken&&spend(40)){sel.broken=false;sel.state
 const saveName=()=>{if(sel&&sel.kind!=='scenery'&&sel.kind!=='office'){sel.name=cleanB($('inName').value);if(!sel.name)delete sel.name;save()}};
 $('inName').addEventListener('input',()=>{if(sel)sel.name=cleanB($('inName').value)||undefined});
 $('inName').addEventListener('change',saveName);$('inName').addEventListener('keydown',e=>{if(e.key==='Enter'){saveName();e.target.blur()}});
+$('colRow').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&sel){sel.col=+b.dataset.c;showInfo();save()}});
+$('ginfoX').onclick=()=>{selG=null;showGuest()};$('giFollow').onclick=()=>startPov(selG);
 $('povI').onclick=()=>startPov(sel);$('povX').onclick=stopPov;
 $('sellBtn').onclick=()=>{if(sel&&!sel.fixed){const n=rideName(sel);removeB(sel,true);sel=null;showInfo();toast(n+' demolished')}};
 function hud(){
  $('money').textContent=fmt(S.money);$('money').style.color=S.money<0?'#ff8080':'#7dff9a';
  $('guests').textContent=S.guests.length;
  $('rating').textContent=S.rating;
- $('day').textContent=S.day;
+ $('day').textContent=S.day;$('wxI').textContent=SEA[seasonOf(S.day)].e+WX[S.wx].e+wxTemp()+'°';
  const mins=Math.floor(9*60+S.dayT/DAY*12*60);$('clock').textContent=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
  $('entry').textContent='$'+S.entry;
  {let tot=0;for(const k in S.fb)if(k!=='praise')tot+=S.fb[k];const fb=$('fbBtn');fb.textContent='📣'+(tot>=1?' '+Math.round(tot):'');fb.className=S.fbNew&&tot>=2?'new':''}
@@ -1773,7 +2142,7 @@ function hud(){
  for(let i=0;i<4;i++)$('sp'+i).style.background=speed===i?'#ffb703':'';
  document.querySelectorAll('#items .card').forEach(c=>{const d=DEFS[c.dataset.id];if(d)c.classList.toggle('poor',S.money<d.cost)});
  const gb=$('goalBox');
- {const g=goalAt(S.goal),v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'+CHS.map((_,i)=>{const q=chState(i);return '<div style="margin-top:3px;font-size:11px">⏱ '+q.c.ic+' <b>'+q.c.lab(q.tg)+'</b>: '+q.c.fm(Math.floor(q.gain))+'/'+q.c.fm(q.tg)+' <span style="opacity:.75">('+q.left+(q.left===1?' day':' days')+' left)</span></div>'}).join('')}
+ {const g=goalAt(S.goal),v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'+CHS.map((_,i)=>{const q=chState(i);return '<div style="margin-top:3px;font-size:11px">⏱ '+q.c.ic+' <b>'+q.c.lab(q.tg)+'</b>: '+q.c.fm(Math.floor(q.gain))+'/'+q.c.fm(q.tg)+' <span style="opacity:.75">('+q.left+(q.left===1?' day':' days')+' left)</span></div>'}).join('')+S.req.slice(0,1).map(r=>'<div style="margin-top:3px;font-size:11px">⭐ <b>'+r.who+'</b> '+reqText(r)+' <span style="opacity:.75">(+'+fmt(r.rw)+', '+Math.max(0,r.exp-S.day+1)+'d)</span></div>').join('')}
 
 }
 
@@ -1785,7 +2154,24 @@ function showMenu(view){
  const box=$('menuBox');let h='';
  if(view==='main'){
   h='<h2>🎢 '+esc(S.name)+'</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
-  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
+  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
+ }else if(view==='album'){
+  const n=STK.filter(x=>S.stk[x[0]]).length;
+  h='<h2>📒 Sticker album</h2><p>You have <b>'+n+'</b> of '+STK.length+' stickers. Each new sticker pays $150!</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">'+STK.map(x=>{const got=S.stk[x[0]];return '<div style="padding:8px;border-radius:12px;text-align:center;background:'+(got?'#2f6b4a':'#2b3350')+';opacity:'+(got?1:.7)+'"><div style="font-size:30px">'+(got?x[1]:'❓')+'</div><b style="font-size:12px">'+(got?x[2]:'???')+'</b><div style="font-size:11px;opacity:.85">'+x[3]+'</div></div>'}).join('')+'</div><div class="btns"><button data-a="main">← Back</button></div>';
+ }else if(view==='rank'){
+  const l=rankList();
+  h='<h2>🏆 Park rankings</h2><p>Your rating (0 to 100) against rival parks. Rivals get better every day!</p>'+l.map((x,i)=>'<div class="rrow" style="background:'+(x.me?'#7a5b00':'#2b3766')+';border-radius:12px;display:flex"><b style="width:28px">#'+(i+1)+'</b><span style="flex:1">'+(x.me?'⭐ ':'')+esc(x.n)+'</span><b>'+x.v+'</b></div>').join('')+'<div class="btns"><button data-a="main">← Back</button></div>';
+ }else if(view==='weather'){
+  const sea=seasonOf(S.day),w0=WX[S.wx],w1=WX[S.wxN],dl=7-((S.day-1)%7);
+  h='<h2>'+SEA[sea].e+' '+SEA[sea].n+', day '+S.day+'</h2><p>Each season lasts 7 days. '+(dl===1?'Last day of the season!':dl+' days until the next season.')+'</p><p style="font-size:18px">Today: <b>'+w0.e+' '+w0.n+' '+wxTemp()+'°C</b></p><p>'+w0.d+'</p><p>Tomorrow: <b>'+w1.e+' '+w1.n+'</b> <span style="opacity:.8">('+w1.d+')</span></p><h4>Seasons</h4><ul><li>🌸 Spring: showers are common.</li><li>☀️ Summer: busy and thirsty, with heatwaves and storms.</li><li>🍂 Autumn: grey and rainy.</li><li>❄️ Winter: fewer guests, lots of snow.</li></ul><div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
+ }else if(view==='staff'){
+  h='<h2>👷 Staff</h2><p>Staff are paid every day. Hired staff walk your paths automatically.</p>'+Object.keys(STAFF).map(k=>{const d=STAFF[k],lock=d.res&&!isUnl(d.res);return '<div class="rrow glass" style="background:#2b3766;border-radius:12px"><span style="font-size:26px">'+d.e+'</span><span style="flex:1"><b>'+d.n+'</b> '+fmt(d.w)+'/day<br><span style="font-size:12px;opacity:.85">'+d.d+'</span></span>'+(lock?'<span>🔒 Research</span>':'<button data-a="fire:'+k+'">-</button><b>'+staffCount(k)+'</b><button data-a="hire:'+k+'">+</button>')+'</div>'}).join('')+'<p>Total wages: <b>'+fmt(staffWages())+'</b> a day. Litter now: <b>'+S.litN+'</b>.</p><div class="btns"><button data-a="main">← Back</button></div>';
+ }else if(view==='research'){
+  const cur=S.res.cur,ids=Object.keys(RES).filter(i=>!S.unl[i]).sort((a,b)=>RES[a]-RES[b]);
+  h='<h2>🔬 Research</h2><p>Fund research, then pick what to unlock next. Research costs money every day while it runs.</p><div class="fund">'+RFUND.map((f,i)=>'<button data-a="fund:'+i+'" class="'+(S.res.lvl===i?'on':'')+'">'+f.n+(f.cost?' '+fmt(f.cost)+'/day':'')+'</button>').join('')+'</div>'+
+  (cur?'<p>Researching: <b>'+resIcon(cur)+' '+resName(cur)+'</b> '+Math.floor(S.res.prog/RES[cur]*100)+'%</p>':'<p>Nothing selected. Tap an item below to start.</p>')+
+  (ids.length?ids.map(i=>'<button class="rrow" data-a="res:'+i+'"><span style="font-size:24px">'+resIcon(i)+'</span><span style="flex:1"><b>'+resName(i)+'</b> '+(cur===i?'(researching)':'')+'<div class="bar"><i style="width:'+(cur===i?S.res.prog/RES[i]*100:((S.res.pm[i]||0)/RES[i]*100))+'%"></i></div></span><span>'+RES[i]+' pts</span></button>').join(''):'<p>Everything is researched! 🎉</p>')+
+  '<div class="btns"><button data-a="main">← Back</button></div>';
  }else if(view==='rename'){
   h='<h2>✏️ Name your park</h2><input id="parkName" class="nm" maxlength="24" value="'+esc(S.name)+'" placeholder="My Theme Park"><div class="btns"><button data-a="savename">✔ Save name</button><button data-a="main">← Back</button></div>';
  }else if(view==='new'||view==='welcome'){
@@ -1802,7 +2188,7 @@ function showMenu(view){
  }else if(view==='quick'){
   h='<h2>Quick start</h2><ol><li>Tap <b>🛤️ Paths</b> at the bottom, pick a path, and <b>drag</b> up from the entrance (bottom of the map).</li><li>Tap <b>🎠 Rides</b>, pick a ride, tap the map beside the path, then <b>✔ Build</b>. Use <b>⟳ Rotate</b> to turn it.</li><li>Add <b>🍔 Food</b> and <b>🚻 Toilets</b> next to the path.</li><li>Tap the <b>ticket office</b> (bottom left of the park) and press <b>OPEN</b>.</li><li>Watch the 🎯 goal at the top left and the 🧑‍🔧 advisor for help. Open <b>☰ Menu → Tips & Tricks</b> any time.</li></ol><div class="btns"><button data-a="resume">Let\'s go! ▶</button><button data-a="tips">📖 Tips & Tricks</button></div>';
  }else if(view==='goals'){
-  h='<h2>🎯 Goals</h2><h4>⏱ 3-day challenges</h4><p style="margin:2px 0">Hit the target before the days run out. Win and the next one is bigger. Miss and you simply try again.</p>'+CHS.map((_,i)=>{const q=chState(i);return '<div class="goalrow"><span>'+q.c.ic+'</span><span style="flex:1"><b>'+q.c.lab(q.tg)+'</b> in '+CHDAYS+' days<br><span style="opacity:.75">'+q.c.fm(Math.floor(q.gain))+' of '+q.c.fm(q.tg)+' · '+q.left+' days left · level '+(q.s.t+1)+'</span></span><b style="color:#7dff9a">+$'+q.c.rw(q.tg)+'</b></div>'}).join('')+'<h4>Main goals</h4><p style="margin:2px 0">Complete goals in order for bonus money.</p>'+Array.from({length:Math.max(GOALS.length,S.goal+3)},(_,i)=>goalAt(i)).map((g,i)=>'<div class="goalrow'+(i<S.goal?' done':'')+'"><span>'+(i<S.goal?'✅':i===S.goal?'👉':'⬜')+'</span><span style="flex:1">'+g.t+'</span><b style="color:#7dff9a">+$'+g.r+'</b></div>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
+  h='<h2>🎯 Goals</h2><h4>⭐ Special visitor requests</h4>'+(S.req.length?S.req.map(r=>'<div class="goalrow"><span>⭐</span><span style="flex:1"><b>'+r.who+'</b> '+reqText(r)+'<br><span style="opacity:.75">'+Math.max(0,r.exp-S.day+1)+' days left</span></span><b style="color:#7dff9a">+'+fmt(r.rw)+'</b></div>').join(''):'<p style="margin:2px 0;opacity:.8">No visitors right now. They arrive every few days.</p>')+'<h4>⏱ 3-day challenges</h4><p style="margin:2px 0">Hit the target before the days run out. Win and the next one is bigger. Miss and you simply try again.</p>'+CHS.map((_,i)=>{const q=chState(i);return '<div class="goalrow"><span>'+q.c.ic+'</span><span style="flex:1"><b>'+q.c.lab(q.tg)+'</b> in '+CHDAYS+' days<br><span style="opacity:.75">'+q.c.fm(Math.floor(q.gain))+' of '+q.c.fm(q.tg)+' · '+q.left+' days left · level '+(q.s.t+1)+'</span></span><b style="color:#7dff9a">+$'+q.c.rw(q.tg)+'</b></div>'}).join('')+'<h4>Main goals</h4><p style="margin:2px 0">Complete goals in order for bonus money.</p>'+Array.from({length:Math.max(GOALS.length,S.goal+3)},(_,i)=>goalAt(i)).map((g,i)=>'<div class="goalrow'+(i<S.goal?' done':'')+'"><span>'+(i<S.goal?'✅':i===S.goal?'👉':'⬜')+'</span><span style="flex:1">'+g.t+'</span><b style="color:#7dff9a">+$'+g.r+'</b></div>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
  }else if(view==='tips'){
   h='<h2>📖 Tips & Tricks</h2>'+TIPS.map(s=>'<h4>'+s[0]+'</h4><ul>'+s[1].map(t=>'<li>'+t+'</li>').join('')+'</ul>').join('')+'<div class="btns"><button data-a="resume">▶ Back to the park</button></div>';
  }
@@ -1812,6 +2198,10 @@ $('menu').addEventListener('click',e=>{if(e.target.id==='menu'&&S&&!$('menuBox')
 $('menuBox').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='resume'){menuOpen=false;$('menu').style.display='none';save()}
+ else if(a.startsWith('hire:')){hireStaff(a.slice(5));showMenu('staff');hud()}
+ else if(a.startsWith('fire:')){fireStaff(a.slice(5));showMenu('staff')}
+ else if(a.startsWith('fund:')){S.res.lvl=+a.slice(5);showMenu('research')}
+ else if(a.startsWith('res:')){const id=a.slice(4);if(S.res.cur)S.res.pm[S.res.cur]=S.res.prog;S.res.cur=id;S.res.prog=S.res.pm[id]||0;if(S.res.lvl===0)S.res.lvl=1;showMenu('research')}
  else if(a==='savename'){S.name=cleanName($('parkName').value);save();toast('Park renamed to '+S.name,'good');showMenu('main')}
  else if(a==='start'){const nm=cleanName($('parkName')&&$('parkName').value);newGame(+b.dataset.d);S.name=nm;buildTabs();buildItems();updateCB();showInfo();hud();showMenu('quick')}
  else showMenu(a);
@@ -1821,8 +2211,8 @@ $('menuBox').addEventListener('click',e=>{
 function serialise(){
  const paths=[],pst=[];for(let i=0;i<N*N;i++)if(S.ground[i]===1){paths.push(i);pst.push(S.pst[i])}
  let money=S.money;if(CB)money+=CB.draft.cost;
- return JSON.stringify({v:3,n:N,name:S.name,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
-  blds:S.blds.filter(b=>!b.draft).map(b=>({name:b.name,type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
+ return JSON.stringify({v:3,n:N,land:Array.from(S.land).join(''),unl:S.unl,res:S.res,staff:S.staff.map(x=>x.type),name:S.name,ch:S.ch,money,day:S.day,dayT:S.dayT,entry:S.entry,open:S.open,diff:S.diff,goal:S.goal,paths,pst,ach:S.ach,stats:S.stats,
+  req:S.req,stk:S.stk,fl:S.fl,rk:S.rank,th:(()=>{const a=[];for(let i=0;i<N*N;i++)if(S.theme[i])a.push(i,S.theme[i]);return a})(),wx:S.wx,wxN:S.wxN,blds:S.blds.filter(b=>!b.draft).map(b=>({col:b.col,name:b.name,type:b.type,x:b.x,y:b.y,rot:b.rot,tv:b.tv,fixed:b.fixed,price:b.price,cost:b.cost,exc:b.exc,int:b.int,dur:b.dur,cap:b.cap,income:b.income,runs:b.runs,pieces:b.pieces}))});
 }
 function save(){try{if(!S)return;const s=serialise();if(window.Android&&Android.save)Android.save(s);else localStorage.setItem('coasterpark2',s)}catch(e){}}
 function load(){
@@ -1836,10 +2226,17 @@ function load(){
   Object.assign(S.stats,o.stats||{});
   o.paths.forEach((i,k)=>{const j=idx((i%sn)+ox,((i/sn)|0)+oy);S.ground[j]=1;S.pst[j]=o.pst[k]||0});
   if(o.name)S.name=String(o.name).slice(0,24);
+  if(o.land&&o.land.length===NP*NP)S.land=Uint8Array.from(o.land.split('').map(Number));else S.land.fill(1);
+  if(o.unl)S.unl=o.unl;else for(const k in RES)S.unl[k]=1;
+  if(o.res)S.res=Object.assign({cur:null,prog:0,lvl:1,pm:{}},o.res);
+  S.hireQ=o.staff||[];
+  if(o.req)S.req=o.req;if(o.stk)S.stk=o.stk;if(o.fl)S.fl=o.fl;if(o.rk)S.rank=o.rk;
+  if(o.th)for(let k=0;k+1<o.th.length;k+=2){const j=o.th[k];if(j>=0&&j<N*N)S.theme[j]=o.th[k+1]}
+  if(WX[o.wx])S.wx=o.wx;if(WX[o.wxN])S.wxN=o.wxN;
   if(o.ch)S.ch=o.ch;else S.ch=CHS.map(c=>({t:0,sd:S.day,sv:c.val()}));
   for(const d of o.blds){
    if(!DEFS[d.type])continue;
-   const p={name:d.name?cleanB(d.name):undefined,price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
+   const p={col:d.col||0,name:d.name?cleanB(d.name):undefined,price:d.price,cost:d.cost,income:d.income,runs:d.runs,rot:d.rot||0,tv:d.tv,fixed:!!d.fixed};
    if(d.type==='coaster'){
     p.exc=d.exc;p.int=d.int;p.dur=d.dur;p.cap=d.cap;p.pieces=d.pieces;
     p.tiles=[[d.x,d.y],...d.pieces.map(q=>[q.x,q.y])];p.acc=[[d.x,d.y]];
@@ -1849,6 +2246,7 @@ function load(){
    addB(d.type,d.x,d.y,p);
   }
   if(!S.blds.some(b=>b.kind==='office'))addB('office',ENTR.x+1,N-3,{fixed:true});
+  for(const t of (S.hireQ||[]))if(STAFF[t])hireStaff(t,true);S.hireQ=null;
   CB=null;sel=null;gh=null;centerCam();return true;
  }catch(e){console.log('load failed '+e.message);return false}
 }
@@ -1867,7 +2265,7 @@ function frame(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
  if(!menuOpen)for(let i=0;i<speed;i++)update(dt);
  render(now/1000);
- hudT-=dt;if(hudT<=0){hudT=.25;hud();refreshInfo();if(gh)showConfirm()}
+ hudT-=dt;if(hudT<=0){hudT=.25;hud();refreshInfo();showGuest();if(gh)showConfirm()}
  saveT+=dt;if(saveT>12){saveT=0;save()}
  requestAnimationFrame(frame);
 }
@@ -1875,7 +2273,7 @@ resize();
 if(!load()){newGame(1);showMenu('welcome')}
 buildTabs();buildItems();updateCB();hud();
 requestAnimationFrame(frame);
-window.__G={get S(){return S},startPov,stopPov,get POV(){return POV},rotateView,get VR(){return VR},tileAt,placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
+window.__G={get S(){return S},scr:g=>{const q=P(g.x,g.y,6);return [q[0]*cam.z+cam.x,q[1]*cam.z+cam.y]},buyPlot,plotCost,startPov,stopPov,get POV(){return POV},rotateView,get VR(){return VR},tileAt,placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
 })();
 </script>
 </body>
