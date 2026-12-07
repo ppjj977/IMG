@@ -8,6 +8,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#2a8ac4;font-family:system-ui,Roboto,sans-serif;color:#fff}
 canvas{position:fixed;left:0;top:0;display:block}
+html.fl{position:fixed;left:0;top:0;width:100vh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);overflow:hidden}
+html.fl body{width:100%;height:100%}
+html.fl #info{max-height:calc(100vw - 56px - min(176px,34vw) - 46px)}html.fl #items{max-height:min(176px,34vw)}html.fl #menu .box{max-height:92vw;width:min(640px,94vh)}
 #povC{display:none;pointer-events:none;z-index:1}body.fp #povC{display:block}
 button{font:inherit;color:inherit;border:0;border-radius:10px;background:linear-gradient(180deg,#4a5c9c,#34426b);padding:6px 10px;touch-action:manipulation;box-shadow:0 1px 3px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
 button:active{filter:brightness(1.3)}
@@ -161,6 +164,8 @@ const canvas=$('c');let ctx=canvas.getContext('2d',{alpha:false});const MAINCTX=
 let W=0,H=0,dpr=1;
 const cam={x:0,y:0,z:1};
 let S=null,panel='hint',tool=null,sel=null,CB=null,gh=null,speed=1,tab='paths',menuOpen=false,hudT=0,saveT=0,curRot=0,advT=0,advMsg='',advShown=0,ROT=null,VR=0;
+let FL=false;
+const CX=e=>FL?e.clientY:e.clientX,CY=e=>FL?window.innerWidth-e.clientX:e.clientY;
 const idx=(x,y)=>y*N+x, inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -2404,7 +2409,9 @@ function drawGate(t){
 
 /* ---------- camera & input ---------- */
 function resize(){
- dpr=Math.min(2.5,window.devicePixelRatio||1);W=window.innerWidth;H=window.innerHeight;
+ dpr=Math.min(2.5,window.devicePixelRatio||1);
+ {let pref='1';try{pref=localStorage.getItem('cpt_land')||'1'}catch(_){}FL=pref!=='0'&&!window.Android&&window.innerHeight>window.innerWidth*1.05;document.documentElement.classList.toggle('fl',FL)}
+ W=FL?window.innerHeight:window.innerWidth;H=FL?window.innerWidth:window.innerHeight;
  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';
 }
 function centerCam(){
@@ -2474,7 +2481,7 @@ canvas.addEventListener('pointerdown',e=>{
  if(POV)stopPov();
  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
  if(e.pointerType==='touch'&&ptrs.size>=2){ptrs.clear();pinch=null;drag=null}
- ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ ptrs.set(e.pointerId,{x:CX(e),y:CY(e)});
  if(ptrs.size>=2){
   const [a,b]=[...ptrs.values()];
   pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.z,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,mx:cam.x,my:cam.y};
@@ -2482,14 +2489,14 @@ canvas.addEventListener('pointerdown',e=>{
  }
  let mode=toolMode();
  if(e.pointerType==='mouse'&&e.button!==0)mode='hand';
- drag={sx:e.clientX,sy:e.clientY,moved:false,cx:cam.x,cy:cam.y,mode,btn:e.button};
+ drag={sx:CX(e),sy:CY(e),moved:false,cx:cam.x,cy:cam.y,mode,btn:e.button};
  lastPaint=null;
- if(mode==='paint')paintTo(e.clientX,e.clientY);
- else if(mode==='place')setGhost(e.clientX,e.clientY);
+ if(mode==='paint')paintTo(CX(e),CY(e));
+ else if(mode==='place')setGhost(CX(e),CY(e));
 });
 canvas.addEventListener('pointermove',e=>{
  if(!ptrs.has(e.pointerId))return;
- ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ ptrs.set(e.pointerId,{x:CX(e),y:CY(e)});
  if(pinch&&ptrs.size>=2){
   const [a,b]=[...ptrs.values()];
   const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
@@ -2498,12 +2505,12 @@ canvas.addEventListener('pointermove',e=>{
   cam.z=nz;cam.x=cx-wx*nz;cam.y=cy-wy*nz;clampCam();return;
  }
  if(!drag)return;
- const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ const dx=CX(e)-drag.sx,dy=CY(e)-drag.sy;
  if(Math.hypot(dx,dy)>8)drag.moved=true;
  if(drag.mode==='hand'||drag.mode==='track'||drag.mode==='land'){
   if(drag.moved){cam.x=drag.cx+dx;cam.y=drag.cy+dy;clampCam()}
- }else if(drag.mode==='paint')paintTo(e.clientX,e.clientY);
- else if(drag.mode==='place')setGhost(e.clientX,e.clientY);
+ }else if(drag.mode==='paint')paintTo(CX(e),CY(e));
+ else if(drag.mode==='place')setGhost(CX(e),CY(e));
 });
 function endPtr(e){
  ptrs.delete(e.pointerId);
@@ -2511,16 +2518,16 @@ function endPtr(e){
   if(ptrs.size<2){pinch=null;const r=[...ptrs.values()][0];drag=r?{sx:r.x,sy:r.y,moved:true,cx:cam.x,cy:cam.y,mode:'hand'}:null}
   if(ptrs.size===0)drag=null;lastPaint=null;return}
  if(drag&&!drag.moved){
-  if(drag.mode==='hand'){const gg=pickGuest(e.clientX,e.clientY);if(gg){selG=gg;sel=null;showInfo();showGuest()}else{selG=null;showGuest();const b=pickBuilding(e.clientX,e.clientY);sel=b;showInfo()}}
-  else if(drag.mode==='track'){const t=tileAt(e.clientX,e.clientY);trackTap(t.x,t.y)}
-  else if(drag.mode==='land'){const t=tileAt(e.clientX,e.clientY);buyPlot(t.x,t.y)}
+  if(drag.mode==='hand'){const gg=pickGuest(CX(e),CY(e));if(gg){selG=gg;sel=null;showInfo();showGuest()}else{selG=null;showGuest();const b=pickBuilding(CX(e),CY(e));sel=b;showInfo()}}
+  else if(drag.mode==='track'){const t=tileAt(CX(e),CY(e));trackTap(t.x,t.y)}
+  else if(drag.mode==='land'){const t=tileAt(CX(e),CY(e));buyPlot(t.x,t.y)}
  }
  drag=null;lastPaint=null;
 }
 canvas.addEventListener('pointerup',endPtr);
 canvas.addEventListener('pointercancel',endPtr);
 canvas.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))endPtr(e)});
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,cam.z*(e.deltaY<0?1.12:.89))},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(CX(e),CY(e),cam.z*(e.deltaY<0?1.12:.89))},{passive:false});
 window.addEventListener('resize',()=>{resize();clampCam()});
 
 /* ---------- UI ---------- */
@@ -2728,7 +2735,7 @@ function showMenu(view){
  const box=$('menuBox');let h='';
  if(view==='main'){
   h='<h2>🎢 '+esc(S.name)+'</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
-  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="coasters">📊 Coaster ratings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
+  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="rotscr">🔄 Rotate screen</button><button data-a="coasters">📊 Coaster ratings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
  }else if(view==='album'){
   const n=STK.filter(x=>S.stk[x[0]]).length;
   h='<h2>📒 Sticker album</h2><p>You have <b>'+n+'</b> of '+STK.length+' stickers. Each new sticker pays $150!</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">'+STK.map(x=>{const got=S.stk[x[0]];return '<div style="padding:8px;border-radius:12px;text-align:center;background:'+(got?'#2f6b4a':'#2b3350')+';opacity:'+(got?1:.7)+'"><div style="font-size:30px">'+(got?x[1]:'❓')+'</div><b style="font-size:12px">'+(got?x[2]:'???')+'</b><div style="font-size:11px;opacity:.85">'+x[3]+'</div></div>'}).join('')+'</div><div class="btns"><button data-a="main">← Back</button></div>';
@@ -2778,6 +2785,7 @@ $('menuBox').addEventListener('click',e=>{
  if(a==='resume'){menuOpen=false;$('menu').style.display='none';save()}
  else if(a.startsWith('rth:')){setTheme(a.slice(4))}
  else if(a==='rthask'){S.fl.noAsk=S.fl.noAsk?0:1;showMenu('rtheme')}
+ else if(a==='rotscr'){let pref='1';try{pref=localStorage.getItem('cpt_land')||'1';localStorage.setItem('cpt_land',pref==='0'?'1':'0')}catch(_){}resize();showMenu('main');toast(pref==='0'?'Landscape layout on: turn your phone anticlockwise to play':'Landscape layout off')}
  else if(a.startsWith('crs:')){crSort=a.slice(4);showMenu('coasters')}
  else if(a==='crall'){crAll=!crAll;showMenu('coasters')}
  else if(a.startsWith('crv:')){const bb=S.blds.find(x=>x.id==+a.slice(4));menuOpen=false;$('menu').style.display='none';if(bb){const q=P(bb.x+bb.w/2,bb.y+bb.h/2,0);cam.x=W/2-q[0]*cam.z;cam.y=H/2-q[1]*cam.z;sel=bb;showInfo()}}
