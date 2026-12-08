@@ -2528,8 +2528,9 @@ function fp3(sm,b){
  b._f3=out;b._fk=b._sk;return out;
 }
 function fpState(b,sm,t){
- const nc=CT(b).cars||4,run=b.state==='running',T=sm.T,Tt=sm.Tp+(nc-1)*.9*sm.mm/3;
- const u=run?uOfTime(sm,clamp(b.t/b.dur,0,1)*Tt):0,uu=((u%T)+T)%T;
+ const nc=CT(b).cars||4,real=b.state==='running',demo=!real&&POV&&POV.b===b,run=real||demo,T=sm.T,Tt=sm.Tp+(nc-1)*.9*sm.mm/3;
+ if(demo&&POV.d0===undefined)POV.d0=t;if(real)POV.d0=undefined;
+ const u=run?uOfTime(sm,real?clamp(b.t/b.dur,0,1)*Tt:(((t-POV.d0)/Math.max(8,b.dur))%1)*Tt):0,uu=((u%T)+T)%T;
  const pos=q=>{const r=samplePos(sm,q);return [r[0],r[1],r[2]*FPZ]};
  const p0=pos(uu),a=pos(uu-.14),c=pos(uu+.14);
  const F=nz3([c[0]-a[0],c[1]-a[1],c[2]-a[2]]);
@@ -3076,7 +3077,7 @@ function startPov(b){
  S.fl.pov=1;POV={b};sel=null;selG=null;showInfo();showGuest();cam.z=1.9;document.body.classList.add('pov');povText();
 }
 function stopPov(){POV=null;document.body.classList.remove('pov');document.body.classList.remove('fp')}
-function povText(){if(POV)$('povT').textContent='🎥 '+(POV.b.pt?POV.b.name:rideName(POV.b)+(POV.b.state==='running'?'':' (waiting for riders)'))}
+function povText(){if(POV)$('povT').textContent='🎥 '+(POV.b.pt?POV.b.name:rideName(POV.b)+(POV.b.state==='running'||(POV.b.type==='coaster'&&!POV.b.draft)?'':' (waiting for riders)'))}
 function followPov(){
  const b=POV.b;if(b.removed||b.dead){stopPov();return}
  let wx,wy,wz;const run=b.state==='running'||!!b.pt;
