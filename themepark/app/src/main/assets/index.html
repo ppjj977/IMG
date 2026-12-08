@@ -160,7 +160,8 @@ const N=125, N0=40, DAY=80, ZS=14, MAXG=500;
 const ENTR={x:60,y:N-1};
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const $=id=>document.getElementById(id);
-const canvas=$('c');let ctx=canvas.getContext('2d',{alpha:false});const MAINCTX=ctx;
+let SAFE=false;try{SAFE=localStorage.getItem('cpt_safe')==='1'}catch(_){}
+const canvas=$('c');let ctx=canvas.getContext('2d',SAFE?{alpha:false,willReadFrequently:true}:{alpha:false});const MAINCTX=ctx;
 let W=0,H=0,dpr=1;
 const cam={x:0,y:0,z:1};
 let S=null,panel='hint',tool=null,sel=null,CB=null,gh=null,speed=1,tab='paths',menuOpen=false,hudT=0,saveT=0,curRot=0,advT=0,advMsg='',advShown=0,ROT=null,VR=0;
@@ -1995,13 +1996,18 @@ for(const id in THD){const d=THD[id],n=parseInt(d[0].slice(1),16);d.rgba='rgba('
 /* iso part drawers for landmarks */
 function cylS(cx,cy,r0,r1,z0,z1,col,top,k){
  const b=P(cx,cy,z0),tp=P(cx,cy,z1),rb=r0*45.25*k,rt=r1*45.25*k;
- const g=ctx.createLinearGradient(b[0]-rb,0,b[0]+rb,0);g.addColorStop(0,shade(col,1.2));g.addColorStop(.45,col);g.addColorStop(1,shade(col,.55));
- ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(tp[0]-rt,tp[1]);ctx.lineTo(b[0]-rb,b[1]);ctx.ellipse(b[0],b[1],rb,rb*.5,0,Math.PI,0,true);ctx.lineTo(tp[0]+rt,tp[1]);ctx.closePath();ctx.fill();
+ ctx.fillStyle=shade(col,.7);ctx.beginPath();ctx.ellipse(b[0],b[1],rb,rb*.5,0,0,6.2832);ctx.fill();
+ const band=(a0,a1,c2)=>{ctx.fillStyle=c2;ctx.beginPath();ctx.moveTo(tp[0]+a0*rt,tp[1]);ctx.lineTo(tp[0]+a1*rt,tp[1]);ctx.lineTo(b[0]+a1*rb,b[1]);ctx.lineTo(b[0]+a0*rb,b[1]);ctx.closePath();ctx.fill()};
+ band(-1,-.45,shade(col,1.18));band(-.45,.2,col);band(.2,.65,shade(col,.8));band(.65,1,shade(col,.6));
+ ctx.fillStyle=shade(col,.85);ctx.beginPath();ctx.ellipse(b[0],b[1],rb,rb*.5,0,0,Math.PI);ctx.fill();
+ band(-1,-.45,shade(col,1.18));band(-.45,.2,col);band(.2,.65,shade(col,.8));band(.65,1,shade(col,.6));
  ctx.fillStyle=top||shade(col,1.25);ctx.beginPath();ctx.ellipse(tp[0],tp[1],rt,rt*.5,0,0,6.2832);ctx.fill();
 }
 function domeS(cx,cy,r,z,col,h,k){
- const b=P(cx,cy,z),rx=r*45.25*k,g=ctx.createLinearGradient(b[0]-rx,0,b[0]+rx,0);g.addColorStop(0,shade(col,1.25));g.addColorStop(.5,col);g.addColorStop(1,shade(col,.6));
- ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(b[0],b[1],rx,h*k,0,Math.PI,0);ctx.ellipse(b[0],b[1],rx,rx*.5,0,0,Math.PI);ctx.fill();
+ const b=P(cx,cy,z),rx=r*45.25*k;
+ ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(b[0],b[1],rx,h*k,0,Math.PI,0);ctx.ellipse(b[0],b[1],rx,rx*.5,0,0,Math.PI);ctx.fill();
+ ctx.fillStyle=shade(col,.72);ctx.beginPath();ctx.ellipse(b[0],b[1],rx,rx*.5,0,0,Math.PI);ctx.fill();
+ ctx.fillStyle=shade(col,1.22);ctx.beginPath();ctx.ellipse(b[0]-rx*.3,b[1]-h*k*.45,rx*.4,h*k*.35,-.4,0,6.2832);ctx.fill();
 }
 const FACE=(t,s)=>{};
 const skewL=()=>ctx.transform(1,.5,0,1,0,0);
@@ -2870,7 +2876,7 @@ function drawGate(t){
 
 /* ---------- camera & input ---------- */
 function resize(){
- dpr=Math.min(2.5,window.devicePixelRatio||1);
+ dpr=Math.min(SAFE?1.25:2,window.devicePixelRatio||1);
  {let pref='1';try{pref=localStorage.getItem('cpt_land')||'1'}catch(_){}FL=pref!=='0'&&!window.Android&&window.innerHeight>window.innerWidth*1.05;document.documentElement.classList.toggle('fl',FL)}
  W=FL?window.innerHeight:window.innerWidth;H=FL?window.innerWidth:window.innerHeight;
  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';
@@ -3196,7 +3202,7 @@ function showMenu(view){
  const box=$('menuBox');let h='';
  if(view==='main'){
   h='<h2>🎢 '+esc(S.name)+'</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
-  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="rotscr">🔄 Rotate screen</button><button data-a="coasters">📊 Coaster ratings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
+  '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="rotscr">🔄 Rotate screen</button><button data-a="safegfx">🛡️ Safe graphics: '+(SAFE?'ON':'off')+'</button><button data-a="coasters">📊 Coaster ratings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
  }else if(view==='album'){
   const n=STK.filter(x=>S.stk[x[0]]).length;
   h='<h2>📒 Sticker album</h2><p>You have <b>'+n+'</b> of '+STK.length+' stickers. Each new sticker pays $150!</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">'+STK.map(x=>{const got=S.stk[x[0]];return '<div style="padding:8px;border-radius:12px;text-align:center;background:'+(got?'#2f6b4a':'#2b3350')+';opacity:'+(got?1:.7)+'"><div style="font-size:30px">'+(got?x[1]:'❓')+'</div><b style="font-size:12px">'+(got?x[2]:'???')+'</b><div style="font-size:11px;opacity:.85">'+x[3]+'</div></div>'}).join('')+'</div><div class="btns"><button data-a="main">← Back</button></div>';
@@ -3246,6 +3252,7 @@ $('menuBox').addEventListener('click',e=>{
  if(a==='resume'){menuOpen=false;$('menu').style.display='none';save()}
  else if(a.startsWith('rth:')){setTheme(a.slice(4))}
  else if(a==='rthask'){S.fl.noAsk=S.fl.noAsk?0:1;showMenu('rtheme')}
+ else if(a==='safegfx'){try{localStorage.setItem('cpt_safe',SAFE?'0':'1')}catch(_){}try{save()}catch(_){}setTimeout(()=>location.reload(),150);toast(SAFE?'Safe graphics off, reloading...':'Safe graphics on, reloading...')}
  else if(a==='rotscr'){let pref='1';try{pref=localStorage.getItem('cpt_land')||'1';localStorage.setItem('cpt_land',pref==='0'?'1':'0')}catch(_){}resize();showMenu('main');toast(pref==='0'?'Landscape layout on: turn your phone anticlockwise to play':'Landscape layout off')}
  else if(a.startsWith('crs:')){crSort=a.slice(4);showMenu('coasters')}
  else if(a==='crall'){crAll=!crAll;showMenu('coasters')}
