@@ -3080,9 +3080,9 @@ const cleanB=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,22);
 let POV=null;
 function startPov(b){
  if(!b||b.removed||b.draft||b.dead)return;
- S.fl.pov=1;POV={b};sel=null;selG=null;showInfo();showGuest();cam.z=1.9;document.body.classList.add('pov');povText();
+ S.fl.pov=1;POV={b,sv:b.type==='coaster'&&!b.pt?{x:cam.x,y:cam.y,z:cam.z}:null};sel=null;selG=null;showInfo();showGuest();cam.z=1.9;document.body.classList.add('pov');povText();
 }
-function stopPov(){POV=null;document.body.classList.remove('pov');document.body.classList.remove('fp')}
+function stopPov(){if(POV&&POV.sv){cam.x=POV.sv.x;cam.y=POV.sv.y;cam.z=POV.sv.z}POV=null;document.body.classList.remove('pov');document.body.classList.remove('fp')}
 function povText(){if(POV)$('povT').textContent='🎥 '+(POV.b.pt?POV.b.name:rideName(POV.b)+(POV.b.state==='running'||(POV.b.type==='coaster'&&!POV.b.draft)?'':' (waiting for riders)'))}
 function followPov(){
  const b=POV.b;if(b.removed||b.dead){stopPov();return}
