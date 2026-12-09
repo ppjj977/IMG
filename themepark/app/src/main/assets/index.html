@@ -880,7 +880,7 @@ function calcRating(){
  S.excSum=connExc;S.connRides=rides;
  S.cnt={toil,food,drink,atm,rides,sc};
  for(const k in S.fb)S.fb[k]*=.985;
- S.fair=+(3+connExc*1.4+(toil?1.5:0)+(food?1.5:0)+(drink?1:0)+Math.min(3,sc*.1)).toFixed(1);
+ S.fair=+(2+connExc*.7+(toil?1:0)+(food?1:0)+(drink?.6:0)+Math.min(2,sc*.07)).toFixed(1);
  let hap=50;
  if(S.guests.length)hap=S.guests.reduce((a,g)=>a+g.happy,0)/S.guests.length;
  S.avgHappy=hap;
@@ -3053,8 +3053,9 @@ $('cbSp').addEventListener('click',e=>{const bt=e.target.closest('[data-k]');if(
 for(const d of [2,1,0,-1,-2])$('dz'+d).onclick=()=>{if(CB){CB.dz=d;CB.el=null;updateCB()}};
 for(const k in EL)$(EL[k].btn).onclick=()=>{if(CB){CB.el=CB.el===k?null:k;updateCB()}};
 $('cbUndo').onclick=cbUndo;$('cbCancel').onclick=cbCancel;
-const setEntry=v=>{S.entry=clamp(v,0,99);hud();refreshInfo()};
-$('ep-').onclick=()=>setEntry(S.entry-1);$('ep+').onclick=()=>setEntry(S.entry+1);
+const setEntry=v=>{S.entry=clamp(Math.round(v),0,99999);hud();refreshInfo()};
+const eStep=(e,up)=>{const x=up?e:e-1;return x<100?1:x<500?5:x<2000?25:x<10000?100:500};
+$('ep-').onclick=()=>setEntry(S.entry-eStep(S.entry,false));$('ep+').onclick=()=>setEntry(S.entry+eStep(S.entry,true));
 for(let i=0;i<4;i++)$('sp'+i).onclick=()=>{speed=i;hud()};
 $('camL').onclick=()=>rotateView(-1);$('camR').onclick=()=>rotateView(1);
 addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')rotateView(-1);if(e.key==='e'||e.key==='E')rotateView(1)});
@@ -3167,8 +3168,8 @@ function refreshInfo(){
  $('sellBtn').textContent='🧨 Demolish (+'+fmt(Math.floor(b.cost*.5))+')';
 }
 $('infoX').onclick=()=>{sel=null;showInfo()};
-$('pp-').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry-1);else{sel.price=Math.max(0,sel.price-1);refreshInfo()}};
-$('pp+').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry+1);else{sel.price=Math.min(99,sel.price+1);refreshInfo()}};
+$('pp-').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry-eStep(S.entry,false));else{sel.price=Math.max(0,sel.price-1);refreshInfo()}};
+$('pp+').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry+eStep(S.entry,true));else{sel.price=Math.min(99,sel.price+1);refreshInfo()}};
 $('rotI').onclick=()=>{if(sel&&rotateB(sel))refreshInfo()};
 $('repI').onclick=()=>{if(sel&&sel.broken&&spend(40)){sel.broken=false;sel.state='idle';refreshInfo();toast('Ride repaired!','good')}};
 const saveName=()=>{if(sel&&sel.kind!=='scenery'&&sel.kind!=='office'){sel.name=cleanB($('inName').value);if(!sel.name)delete sel.name;save()}};
