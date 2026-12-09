@@ -3287,7 +3287,7 @@ function showGuest(){
  $('giT').textContent=d.e+' '+g.name+' '+mood;
  $('giB').innerHTML='<div style="opacity:.85;margin-bottom:4px"><b>'+d.n+'</b>. '+d.likes+'</div>'+bar('Happiness',g.happy,'#7dff9a')+bar('Hunger',g.hunger,'#ffb703')+bar('Thirst',g.thirst,'#4dabf7')+bar('Toilet',g.toilet,'#c77dff')+'Money: <b>'+fmt(Math.floor(g.money))+'</b> · Rides: <b>'+g.rides+'</b><div style="margin-top:6px;padding:6px;border-radius:8px;background:#0004">💭 '+thought(g)+'</div>';
 }
-function showInfo(){
+function showInfo(){if(sellArm&&sellArm!==sel){sellArm=null;clearTimeout(sellTmr)}
  const p=$('info');
  if(!sel||sel.removed){p.style.display='none';return}
  p.style.display='block';
@@ -3336,8 +3336,11 @@ function refreshInfo(){
  if(b.kind!=='scenery'&&b.kind!=='office'&&!connected(b))h+='<span class="warn">⚠️ Not connected to the entrance by a path.</span><br>';
  $('inB').innerHTML=h;
  $('repI').style.display=b.broken?'inline-block':'none';
- $('sellBtn').textContent='🧨 Demolish (+'+fmt(Math.floor(b.cost*.5))+')';
+ sellLabel(b);
 }
+let sellArm=null,sellTmr=0;
+function sellLabel(b){const e=$('sellBtn');if(!b)return;const sure=sellArm===b;e.textContent=sure?'⚠️ Are you sure? Tap again':'🧨 Demolish (+'+fmt(Math.floor(b.cost*.5))+')';e.style.background=sure?'#d32f2f':'';e.style.color=sure?'#fff':''}
+function disarmSell(){sellArm=null;clearTimeout(sellTmr);if(sel)sellLabel(sel)}
 $('infoX').onclick=()=>{sel=null;showInfo()};
 $('pp-').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry-eStep(S.entry,false));else{sel.price=Math.max(0,sel.price-1);refreshInfo()}};
 $('pp+').onclick=()=>{if(!sel)return;if(sel.kind==='office')setEntry(S.entry+eStep(S.entry,true));else{sel.price=Math.min(99,sel.price+1);refreshInfo()}};
@@ -3349,7 +3352,9 @@ $('inName').addEventListener('change',saveName);$('inName').addEventListener('ke
 $('colRow').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&sel){sel.col=+b.dataset.c;showInfo();save()}});
 $('ginfoX').onclick=()=>{selG=null;showGuest()};$('giFollow').onclick=()=>startPov(selG);
 $('thI').onclick=()=>{if(sel&&sel.kind==='ride'){RTB=sel;showMenu('rtheme')}};$('povI').onclick=()=>startPov(sel);$('povX').onclick=stopPov;
-$('sellBtn').onclick=()=>{if(sel&&!sel.fixed){const n=rideName(sel);removeB(sel,true);sel=null;showInfo();toast(n+' demolished')}};
+$('sellBtn').onclick=()=>{if(!sel||sel.fixed)return;
+ if(sellArm!==sel){sellArm=sel;sellLabel(sel);clearTimeout(sellTmr);sellTmr=setTimeout(disarmSell,3000);return}
+ const n=rideName(sel);disarmSell();removeB(sel,true);sel=null;showInfo();toast(n+' demolished')};
 function hud(){
  $('money').textContent=fmt(S.money);$('money').style.color=S.money<0?'#ff8080':'#7dff9a';
  $('guests').textContent=S.guests.length;
