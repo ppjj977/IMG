@@ -288,7 +288,26 @@ const RES={splashpad:350,logflume:1200,rapids:1500,bumper:300,swings:400,ferris:
 for(const k in CTYPES)if(CTYPES[k].res)RES['cs_'+k]=CTYPES[k].res;
 const RESX={loop:['🔄','Loop (coaster)'],cork:['🌀','Corkscrew (coaster)'],barrel:['🔁','Barrel roll (coaster)'],ent:['🎭','Entertainers (staff)'],themes:['🎨','Themed zones']};
 const resIcon=id=>RESX[id]?RESX[id][0]:DEFS[id].icon, resName=id=>RESX[id]?RESX[id][1]:DEFS[id].name;
-const isUnl=id=>{const k=(DEFS[id]&&DEFS[id].kind==='theme')?'themes':id;return !(k in RES)||!!S.unl[k]};
+/* ---------- park levels: finish goals to level up and unlock more ---------- */
+const LVLT=[0,4,8,13,18,23,28,33,38,44];
+const parkLevel=()=>{let l=1;for(let i=1;i<LVLT.length;i++)if(S.goal>=LVLT[i])l=i+1;return l};
+const LVL={bumper:2,pizza:2,candy:2,icecream:2,info:2,blossom:2,hedge:2,cs_wood:2,
+ swings:3,ferris:3,splashpad:3,donut:3,smoothie:3,coffee:3,firstaid:3,balloons:3,themes:3,cs_mine:3,cs_bob:3,
+ haunted:4,pirate:4,loop:4,toilet2:4,gift:4,fountain:4,ent:4,cs_spin:4,
+ logflume:5,rapids:5,barrel:5,statue:5,gazebo:5,cs_launch:5,cs_water:5,
+ droptower:6,cork:6,cs_wing:6,cs_dive:6,
+ fireworks:7,cs_inverted:7,cs_floorless:7,
+ cs_flying:8,cs_giga:8};
+const TLVL={};
+[['tropical','circus','candy','toy','jungle','fairy'],['pirate','castle','western','safari','xmas','japan'],['space','dino','egypt','greek','arctic','under'],['halloween','manor','viking','steam','bugs','th_zoo'],
+ ['robot','magic','fiesta','racing','gold','th_brick','th_brickcastle','th_estate'],['alien','volcano','lab','zombie','rock','th_pier','th_dragon'],['cyber','sw_desert','sw_moon','sw_swamp','th_wicker'],
+ ['sw_ice','sw_temple','sw_cloud','sw_port','th_dread','th_hyper'],['sw_race','sw_fighter','sw_forge','th_oblivion'],['sw_station']].forEach((a,i)=>a.forEach(id=>TLVL[id]=i+1));
+const itemKey=id=>(DEFS[id]&&DEFS[id].kind==='theme')?'themes':id;
+const lvlNeed=id=>LVL[itemKey(id)]||1;
+const themeNeed=id=>TLVL[id]||10;
+const themeOK=id=>parkLevel()>=themeNeed(id);
+const isUnl=id=>{const k=itemKey(id);return parkLevel()>=lvlNeed(id)&&(!(k in RES)||!!S.unl[k])};
+const lockMsg=(id,name)=>parkLevel()<lvlNeed(id)?'Reach Park Level '+lvlNeed(id)+' to unlock '+name+' (finish goals to level up)':'Research '+name+' first (🔬 Research)';
 const RFUND=[{n:'Off',pts:0,cost:0},{n:'Slow',pts:120,cost:60},{n:'Normal',pts:300,cost:160},{n:'Fast',pts:600,cost:350}];
 const STAFF={clean:{n:'Cleaner',e:'🧹',w:35,col:'#2f9e44',d:'Sweeps up litter so paths stay clean and guests stay happy.'},
  mech:{n:'Mechanic',e:'🔧',w:55,col:'#1c7ed6',d:'Rushes to broken rides and fixes them fast. Fewer breakdowns too.'},
@@ -500,7 +519,7 @@ function doPaint(id,x,y){
  }
  const def=DEFS[id];
  if(def.kind==='theme'){
-  if(!isUnl(id)){toast('Research Themed zones first (🔬 Research)','bad');return}
+  if(!isUnl(id)){toast(lockMsg(id,'Themed zones'),'bad');return}
   if(!owned(x,y)||S.ground[i]!==0||S.occ[i])return;
   if(def.th===0){if(S.theme[i]){S.theme[i]=0;S.ver++}return}
   if(S.theme[i]===def.th)return;
@@ -518,7 +537,7 @@ function doPaint(id,x,y){
 }
 function placeAt(id,x,y){
  const def=DEFS[id],rot=def.sym?0:curRot;
- if(!isUnl(id)){toast('Research this first (🔬 Research)','bad');return false}
+ if(!isUnl(id)){toast(lockMsg(id,def.name),'bad');return false}
  if(!canPlace(def,x,y,rot)){const [pw,ph]=dims(def,rot);let un=false;for(let a=0;a<pw;a++)for(let c=0;c<ph;c++)if(inb(x+a,y+c)&&!owned(x+a,y+c))un=true;toast(un?'You need to buy this land first (🏞️ Land)':'Cannot build here','bad');return false}
  if(needsPath(def)&&!pathAdjacent(def,x,y,rot)){toast('Build a path first: this must touch a path so guests can reach it','bad');return false}
  if(def.kind==='station'){
@@ -575,7 +594,7 @@ function trackTap(x,y){
  }else if(CB.el){
   const e=EL[CB.el];
   if(!ct.inv){toast('A '+ct.n+' cannot do inversions','bad');CB.el=null;updateCB();return}
-  if(!isUnl(CB.el)){toast('Research '+e.name+' first (🔬 Research)','bad');CB.el=null;updateCB();return}
+  if(!isUnl(CB.el)){toast(lockMsg(CB.el,e.name),'bad');CB.el=null;updateCB();return}
   if(cbSpeed()+(ct.ln||0)<e.need){toast('The train needs more speed! Build a hill and drop at least '+e.need+' levels before a '+e.name.toLowerCase(),'bad');return}
   z=h.z;type=CB.el;c=Math.round(pieceCost(z)*PM)+e.cost;
  }else{z=clamp(h.z+CB.dz,0,ct.maxH);if(h.z+CB.dz>ct.maxH)toast('Maximum height for a '+ct.n+' is '+ct.maxH,'bad');c=Math.round(pieceCost(z)*PM)+(Math.abs(CB.dz)===2?20:0)}
@@ -1142,10 +1161,11 @@ const STK=[
 ];
 function themeMenu(){
  const b=RTB;if(!b||b.removed)return '<h2>🎭 Themes</h2><p>Select a ride first.</p><div class="btns"><button data-a="resume">Close</button></div>';
- const cost=themeCost(b),list=RTL.map(r=>RT[r[0]]).sort((x,y)=>(rtFitT(b,y)-rtFitT(b,x)));
- let h='<h2>🎭 Theme for '+esc(rideName(b))+'</h2><p>Pick a theme. It decorates around the ride and along the track, and guests love a matching theme. Cost <b>'+fmt(cost)+'</b>. Stars show a perfect fit for this ride.</p>';
+ const cost=themeCost(b),list=RTL.map(r=>RT[r[0]]).sort((x,y)=>((themeOK(y.id)?1:0)-(themeOK(x.id)?1:0))||(rtFitT(b,y)-rtFitT(b,x))||(themeNeed(x.id)-themeNeed(y.id)));
+ let h='<h2>🎭 Theme for '+esc(rideName(b))+'</h2><p>Pick a theme. It decorates around the ride and along the track, and guests love a matching theme. Cost <b>'+fmt(cost)+'</b>. Stars show a perfect fit for this ride. You are Park Level <b>'+parkLevel()+'</b>: finish goals to level up and unlock more themes.</p>';
  h+='<div class="btns" style="margin:6px 0"><button data-a="rth:rand">🎲 Surprise me</button><button data-a="rth:none">No theme</button><button data-a="rthask">'+(S.fl.noAsk?'☐':'☑')+' Ask after building</button></div>';
- h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px">'+list.map(T=>{const fit=rtFitT(b,T),cur=b.rt===T.id;
+ h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px">'+list.map(T=>{const fit=rtFitT(b,T),cur=b.rt===T.id,lk=!themeOK(T.id);
+  if(lk)return '<div class="thcard" data-a="rth:'+T.id+'" style="cursor:pointer;padding:8px;border-radius:12px;text-align:center;background:#2b3358;opacity:.6;filter:grayscale(.8);border:1px solid rgba(255,255,255,.15)"><div style="font-size:30px">🔒</div><b style="font-size:12px">'+T.n+'</b><div style="font-size:11px">Park Level '+themeNeed(T.id)+'</div></div>';
   return '<div class="thcard" data-a="rth:'+T.id+'" style="cursor:pointer;padding:8px;border-radius:12px;text-align:center;background:linear-gradient(160deg,'+T.c[0]+','+T.c[1]+');border:'+(cur?'3px solid #ffd43b':'1px solid rgba(255,255,255,.25)')+'"><div style="font-size:30px">'+T.e+'</div><b style="font-size:12px">'+T.n+'</b><div style="font-size:11px">'+T.p.slice(0,3).join(' ')+'</div><div style="font-size:11px">+'+(T.b+(fit?.6:0)).toFixed(1)+' exc'+(fit?' ⭐':'')+'</div></div>'}).join('')+'</div>';
  return h+'<div class="btns"><button data-a="resume">Close</button></div>';
 }
@@ -1153,8 +1173,9 @@ const rtFitT=(b,T)=>(T.fit.includes(b.type)||(b.type==='coaster'&&T.fit.includes
 function setTheme(id){
  const b=RTB;if(!b||b.removed)return;
  if(id==='none'){b.rt=null;S.ver++;toast('Theme removed');menuOpen=false;$('menu').style.display='none';return}
- if(id==='rand')id=RTL[Math.floor(Math.random()*RTL.length)][0];
+ if(id==='rand'){const ok=RTL.filter(r=>themeOK(r[0]));id=ok[Math.floor(Math.random()*ok.length)][0]}
  const T=RT[id];if(!T)return;
+ if(!themeOK(id)){toast('🔒 '+T.n+' unlocks at Park Level '+themeNeed(id)+'. Finish goals to level up!','bad');return}
  if(b.rt===id){menuOpen=false;$('menu').style.display='none';return}
  const c=themeCost(b);if(!spend(c))return;
  b.rt=id;S.ver++;S.fl.themed=(S.fl.themed||0)+1;S.fl['t_'+id]=1;
@@ -1260,11 +1281,17 @@ function checkChallenges(){
   }
  }
 }
+function levelUp(l){
+ const its=Object.keys(LVL).filter(k=>LVL[k]===l&&(k in RES||DEFS[k])).map(k=>DEFS[k]?DEFS[k].name:(RESX[k]?RESX[k][1]:k)),th=Object.keys(TLVL).filter(k=>TLVL[k]===l).length;
+ toast('⭐ PARK LEVEL '+l+'! Unlocked: '+(th?th+' new ride themes':'')+(its.length?(th?', ':'')+its.join(', '):''),'good');
+ try{const c=tileAt(W/2,H/2);confetti(c.x,c.y,30,80)}catch(_){}
+}
 function checkGoals(){
  checkChallenges();
  for(let n=0;n<4;n++){
   const g=goalAt(S.goal);if(g.v()<g.n)break;
-  S.money+=g.r;S.goal++;
+  const lv0=parkLevel();S.money+=g.r;S.goal++;
+  if(parkLevel()>lv0)levelUp(parkLevel());
   toast('🎯 Goal complete: '+g.t+'  +$'+g.r,'good');
   const c=tileAt(W/2,H/2);confetti(c.x,c.y,10,60);
   if(S.goal===GOALS.length)toast('🏆 You are a Theme Park Legend! More goals keep coming.','good');
@@ -3122,7 +3149,7 @@ function buildItems(){
   const d=DEFS[id];const card=document.createElement('div');card.className='card'+(tool===id?' sel':'')+(S.money<d.cost?' poor':'');
   card.innerHTML='<div class="ic">'+d.icon+'</div>'+d.name+'<div class="pr">'+fmt(d.cost)+(d.kind==='path'?' /tile':'')+'</div>';
   card.dataset.id=id;
-  if(!isUnl(id)){card.classList.add('locked');card.innerHTML='<div class="ic">🔒</div>'+d.name+'<div class="pr">Research</div>';card.onclick=()=>{toast('Research '+d.name+' first','bad');showMenu('research')};el.appendChild(card);continue}
+  if(!isUnl(id)){card.classList.add('locked');card.innerHTML='<div class="ic">🔒</div>'+d.name+'<div class="pr">'+(parkLevel()<lvlNeed(id)?'Level '+lvlNeed(id):'Research')+'</div>';card.onclick=()=>{toast(lockMsg(id,d.name),'bad');if(parkLevel()>=lvlNeed(id))showMenu('research')};el.appendChild(card);continue}
   card.onclick=()=>{
    if(DEFS[id].kind==='station'&&CB){tool='coaster_track';buildTabs();buildItems();showConfirm();return}
    tool=id;panel='cat';gh=null;buildItems();showConfirm();buildTabs();
@@ -3289,7 +3316,7 @@ function hud(){
  for(let i=0;i<4;i++)$('sp'+i).style.background=speed===i?'#ffb703':'';
  document.querySelectorAll('#items .card').forEach(c=>{const d=DEFS[c.dataset.id];if(d)c.classList.toggle('poor',S.money<d.cost)});
  const gb=$('goalBox');
- {const g=goalAt(S.goal),v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'+CHS.map((_,i)=>{const q=chState(i);return '<div style="margin-top:3px;font-size:11px">⏱ '+q.c.ic+' <b>'+q.c.lab(q.tg)+'</b>: '+q.c.fm(Math.floor(q.gain))+'/'+q.c.fm(q.tg)+' <span style="opacity:.75">('+q.left+(q.left===1?' day':' days')+' left)</span></div>'}).join('')+S.req.slice(0,1).map(r=>'<div style="margin-top:3px;font-size:11px">⭐ <b>'+r.who+'</b> '+reqText(r)+' <span style="opacity:.75">(+'+fmt(r.rw)+', '+Math.max(0,r.exp-S.day+1)+'d)</span></div>').join('')}
+ {const g=goalAt(S.goal),v=Math.min(g.n,Math.max(0,Math.floor(g.v())));gb.innerHTML='⭐ <b>Lv '+parkLevel()+'</b> 🎯 <b>'+g.t+'</b> ('+(g.n>=1000?fmt(v)+'/'+fmt(g.n):v+'/'+g.n)+') <span style="opacity:.8">+$'+g.r+'</span><div id="goalBar"><i style="width:'+(v/g.n*100)+'%"></i></div>'+CHS.map((_,i)=>{const q=chState(i);return '<div style="margin-top:3px;font-size:11px">⏱ '+q.c.ic+' <b>'+q.c.lab(q.tg)+'</b>: '+q.c.fm(Math.floor(q.gain))+'/'+q.c.fm(q.tg)+' <span style="opacity:.75">('+q.left+(q.left===1?' day':' days')+' left)</span></div>'}).join('')+S.req.slice(0,1).map(r=>'<div style="margin-top:3px;font-size:11px">⭐ <b>'+r.who+'</b> '+reqText(r)+' <span style="opacity:.75">(+'+fmt(r.rw)+', '+Math.max(0,r.exp-S.day+1)+'d)</span></div>').join('')}
 
 }
 
@@ -3300,7 +3327,7 @@ function showMenu(view){
  menuOpen=true;$('menu').style.display='flex';$('adv').style.display='none';
  const box=$('menuBox');let h='';
  if(view==='main'){
-  h='<h2>🎢 '+esc(S.name)+'</h2><p>Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
+  h='<h2>🎢 '+esc(S.name)+'</h2><p>⭐ Park Level '+parkLevel()+(parkLevel()<LVLT.length?' (next level after '+(LVLT[parkLevel()]-S.goal)+' more goals)':' (max)')+' · Day '+S.day+' · '+DIFF[S.diff].icon+' '+DIFF[S.diff].n+' mode · Goal '+(S.goal+1)+(S.goal<GOALS.length?' of '+GOALS.length:' (bonus goals)')+'</p>'+
   '<div class="btns"><button data-a="resume">▶ Resume</button><button data-a="goals">🎯 Goals</button><button data-a="feedback">📣 Feedback</button><button data-a="tips">📖 Tips & Tricks</button><button data-a="album">📒 Stickers</button><button data-a="rank">🏆 Rankings</button><button data-a="rotscr">🔄 Rotate screen</button><button data-a="safegfx">🛡️ Safe graphics: '+(SAFE?'ON':'off')+'</button><button data-a="coasters">📊 Coaster ratings</button><button data-a="staff">👷 Staff</button><button data-a="research">🔬 Research</button><button data-a="rename">✏️ Rename park</button><button data-a="new">🆕 New park</button></div>';
  }else if(view==='album'){
   const n=STK.filter(x=>S.stk[x[0]]).length;
@@ -3435,7 +3462,7 @@ resize();
 if(!load()){newGame(1);showMenu('welcome')}
 buildTabs();buildItems();updateCB();hud();
 requestAnimationFrame(frame);
-window.__G={RT,THD,LM,PRP,get S(){return S},scr:g=>{const q=P(g.x,g.y,6);return [q[0]*cam.z+cam.x,q[1]*cam.z+cam.y]},buyPlot,plotCost,startPov,stopPov,get POV(){return POV},rotateView,get VR(){return VR},tileAt,placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
+window.__G={RT,THD,LM,PRP,parkLevel,isUnl,themeOK,themeNeed,levelUp,get S(){return S},scr:g=>{const q=P(g.x,g.y,6);return [q[0]*cam.z+cam.x,q[1]*cam.z+cam.y]},buyPlot,plotCost,startPov,stopPov,get POV(){return POV},rotateView,get VR(){return VR},tileAt,placeAt,doPaint,trackTap,cam,rotateB,setTool:t=>{tool=t;panel='cat';gh=null;buildTabs();buildItems()},setRot:r=>{curRot=r},get CB(){return CB},finishCoaster,setDz:d=>{if(CB)CB.dz=d},update,setSpeed:s=>{speed=s},toggleOpen,newGame,DEFS,select:b=>{sel=b;showInfo()},closeMenu:()=>{menuOpen=false;$('menu').style.display='none'}};
 })();
 </script>
 </body>
