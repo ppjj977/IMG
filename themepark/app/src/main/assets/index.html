@@ -930,12 +930,13 @@ function update(dt){
  S.dayT+=dt;if(S.dayT>=DAY)endDay();
  S.spawnT-=dt;
  if(S.spawnT<=0){S.spawnT=Math.max(0.8,7-S.rating/18)/(DIFF[S.diff].spawn*WX[S.wx].spawn*SEA[seasonOf(S.day)].sp)*rnd(.8,1.2);if(S.open&&S.guests.length<MAXG&&Math.random()<acceptance())spawnGuest();}
- for(const b of S.blds)if(b.kind==='ride')updateRide(b,dt);
+ for(const b of S.blds)if(b.kind==='ride'){try{updateRide(b,dt)}catch(e){reportErr('ride',e)}}
  {const night=nightAmt();S.fwOn=false;if(night>.35&&S.open)for(const b of S.blds){if(b.type!=='fireworks'||b.draft)continue;S.fwOn=true;b.fw=(b.fw||0)-dt;if(b.fw<=0){b.fw=rnd(1.2,2.8);const cx=b.x+1,cy=b.y+1,zz=rnd(90,150),hue=['#ff6b6b','#ffd43b','#74c0fc','#8ce99a','#e599f7','#ffa94d'][Math.floor(Math.random()*6)];for(let i=0;i<34;i++){const a=Math.random()*6.283,v=rnd(.2,.9),el=rnd(-.3,1);addPart({type:'spark',x:cx,y:cy,z:zz,vx:Math.cos(a)*v*.6,vy:Math.sin(a)*v*.6,vz:el*50,g:55,life:rnd(1,1.7),col:hue})}}}}
  S.ents=S.staff.filter(x=>x.type==='ent');
  for(const st of S.staff)updateStaff(st,dt);
  if(S.res.cur&&S.res.lvl>0){const id=S.res.cur;S.res.prog+=RFUND[S.res.lvl].pts/DAY*dt;if(S.res.prog>=RES[id]){S.unl[id]=1;S.res.cur=null;S.res.prog=0;toast('🔬 Research complete: '+resIcon(id)+' '+resName(id)+' unlocked!','good');const q=tileAt(W/2,H/2);confetti(q.x,q.y,10,60);buildItems()}}
- for(const g of S.guests)updateGuest(g,dt);
+ for(const g of S.guests){try{updateGuest(g,dt)}catch(e){g.dead=true;if(g.state==='riding')g.state='walk';reportErr('guest',e)}}
+ for(const b of S.blds)if(b.kind==='ride'&&b.riders)b.riders=b.riders.filter(g=>!g.dead);
  S.guests=S.guests.filter(g=>!g.dead);
  updateParts(dt);
  for(const b of S.blds){
@@ -3398,11 +3399,13 @@ window.onBack=()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 /* ---------- main loop ---------- */
+const ERRS={};
+function reportErr(w,e){const m=w+': '+((e&&e.message)||e),k=m.slice(0,80);if(ERRS[k]){ERRS[k]++;return}ERRS[k]=1;try{console.log('GAME ERROR '+m+' '+((e&&e.stack)||'').split('\n').slice(0,3).join(' / '));toast('Game hiccup ('+m.slice(0,70)+'). Still running.','bad')}catch(_){}}
 let last=performance.now();
 function frame(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
- if(!menuOpen)for(let i=0;i<speed;i++)update(dt);
- render(now/1000);
+ if(!menuOpen)for(let i=0;i<speed;i++){try{update(dt)}catch(e){reportErr('update',e);break}}
+ try{render(now/1000)}catch(e){reportErr('render',e)}
  hudT-=dt;if(hudT<=0){hudT=.25;hud();refreshInfo();showGuest();if(gh)showConfirm()}
  saveT+=dt;if(saveT>12){saveT=0;save()}
  requestAnimationFrame(frame);
