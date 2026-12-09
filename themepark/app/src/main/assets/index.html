@@ -263,7 +263,16 @@ const RTL=[
  ['sw_temple','⚔️','Galaxy: Ancient Warrior Temple','#4a4a6a','#9cc7ff','#e5f2ff','⚔️ 🔮 🏛️ ✨','wing droptower spin carousel'],
  ['sw_port','🚀','Galaxy: Smugglers Spaceport','#5a4a30','#d9a85a','#ffe8b0','🚀 🤖 📦 🛰️','launch bumper pirate teacups'],
  ['sw_race','🏁','Galaxy: Pod Race Grand Prix','#7a4a20','#ffb347','#fff1c9','🏁 🚦 🛞 🏜️','launch wing bumper dive'],
- ['sw_fighter','🛩️','Galaxy: Starfighter Hangar','#3a4a5a','#ff6b4a','#dee2e6','🛩️ 🤖 🎯 ⭐','flying launch wing swings']
+ ['sw_fighter','🛩️','Galaxy: Starfighter Hangar','#3a4a5a','#ff6b4a','#dee2e6','🛩️ 🤖 🎯 ⭐','flying launch wing swings'],
+ ['th_pier','🎢','Seaside Thrill Pier','#2a3a4a','#4aa3df','#d0ebff','🎢 🌊 ⚡ 🐦','launch dive droptower flying wing'],
+ ['th_dread','🪚','Abandoned Workshop','#2b2520','#7a6a5a','#d8e37e','🪚 ☣️ 🏚️ 🧟','haunted floorless inverted bumper'],
+ ['th_brick','🧱','Brick Builder World','#c92a2a','#ffd43b','#fff3bf','🧱 🚗 🌳 🧍','kiddie carousel playground bumper teacups'],
+ ['th_brickcastle','🏰','Brick Castle Kingdom','#1c5aa8','#74c0fc','#fff3bf','🏰 🧱 🐉 ⚔️','carousel wood wing kiddie'],
+ ['th_zoo','🦁','Zoo Adventure Gate','#3a6a2a','#e0a243','#ffe8b0','🦁 🐘 🐧 🦒','kiddie rapids carousel mine wood'],
+ ['th_dragon','🐉','Dragon Keep','#1f4a24','#3f9e44','#ffd0a0','🐉 🔥 🥚 🏰','wood mine dive launch'],
+ ['th_estate','🌷','Gothic Estate Gardens','#3a4a3a','#8fbf7a','#e9f5e0','🌷 ⛲ 🏛️ 🌳','ferris carousel haunted swings'],
+ ['th_wicker','🔥','Wicker Festival','#4a3418','#ff7a1a','#ffd8a8','🔥 🌾 🎃 🪵','wood mine inverted floorless'],
+ ['th_oblivion','🕳️','Abyss Pit Tower','#16161c','#6a6f80','#c8d0dc','🕳️ ⚠️ 🌫️ 💀','dive droptower floorless inverted']
 ];
 const RT={};for(const r of RTL){const h=r[4],n=parseInt(h.slice(1),16);RT[r[0]]={id:r[0],e:r[1],n:r[2],c:[r[3],r[4],r[5]],p:r[6].split(' '),fit:r[7].split(' '),b:.6,rgba:'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+',.3)'}}
 const rtFit=b=>{const T=RT[b.rt];return !!T&&(T.fit.includes(b.type)||(b.type==='coaster'&&T.fit.includes(b.ct||'classic')))};
@@ -2193,6 +2202,73 @@ Object.assign(LM,{
    ctx.lineCap='round';for(const [a,b] of [[-6,-22],[-6,2],[-26,-30],[-26,12]]){}L_(-4,-12,-24,-34,'#cfd4d9',3.4);L_(-4,-9,-24,10,'#cfd4d9',3.4);L_(-14,-14,-30,-38,'#aeb4bb',3);L_(-14,-8,-30,14,'#aeb4bb',3);
    E_(-24,-35,2,2,'#ff4d4d');E_(-24,10.5,2,2,'#ff4d4d');E_(-30,-39,2,2,'#ff4d4d');E_(-30,15,2,2,'#ff4d4d');for(const q of [[-32,-14],[-32,-9]])E_(q[0],q[1],3,2.2,'#7dd3fc');R_(-30,-12,26,1.6,'#c92a2a');ctx.lineCap='butt'}],PF('droid',.1,1.95,1.5),PF('turret',1.9,.2,1.4),PF('tank',.1,.2,1.4)]
 });
+/* ---------- park style themes: pier, brick world, zoo, dragon, gothic estate and more ---------- */
+PRP.seagull=(t,k)=>{const y=-22+Math.sin(t*1.4+k*8)*3,w=Math.sin(t*9+k*8)*2.6;E_(0,y,3.4,1.6,'#f8f9fa');L_(-2,y,-8,y-3+w,'#f1f3f5',1.6);L_(2,y,8,y-3+w,'#f1f3f5',1.6);E_(3.4,y-.4,1.2,1.1,'#f8f9fa');G_('#ffa94d',4.4,y-.4,6,y,4.4,y+.4)};
+PRP.rail=()=>{for(let i=-2;i<=2;i++)R_(i*3.6-.7,-8,1.4,8,'#adb5bd');R_(-9,-8.6,18,1.6,'#e9ecef');R_(-9,-4.4,18,1,'#ced4da')};
+PRP.bricktree=()=>{R_(-2.5,-8,5,8,'#8d5a2b');R_(-7,-16,14,8,'#2f9e44');R_(-5,-22,10,6,'#37b24d');for(const x of [-3.4,0,3.4])E_(x,-22.6,1.8,.9,'#51cf66');for(const x of [-5,-1.6,1.8])E_(x+1,-16.6,1.8,.9,'#40c057')};
+PRP.brickflower=(t,k)=>{R_(-1,-7,2,7,'#2f9e44');R_(-4,-12,8,5,pk(k));E_(-2,-12.4,1.6,.8,'#fff');E_(2,-12.4,1.6,.8,'#fff')};
+PRP.brickbush=()=>{R_(-7,-7,14,7,'#2b8a3e');for(const x of [-4.4,0,4.4])E_(x,-7.4,2,1,'#51cf66')};
+PRP.brickfig=(t,k)=>{R_(-3,-5,2.6,5,'#1c5aa8');R_(.4,-5,2.6,5,'#1c5aa8');R_(-4,-11,8,6,pk(k));R_(-5.4,-10.6,1.4,4,'#ffd43b');R_(4,-10.6,1.4,4,'#ffd43b');R_(-2.8,-16,5.6,5,'#ffd43b');E_(0,-16.4,1.6,.8,'#e6b800');E_(-1,-13.8,.5,.5,'#222');E_(1,-13.8,.5,.5,'#222')};
+PRP.brickcar=(t,k)=>{R_(-8,-5,16,4,pk(k));R_(-4,-9,8,4,'#e9ecef');E_(-4,-1,2.4,2.4,'#222');E_(4,-1,2.4,2.4,'#222');E_(-2,-9.4,1.4,.7,'#adb5bd');E_(2,-9.4,1.4,.7,'#adb5bd')};
+PRP.lion=()=>{E_(0,-7,7,4.4,'#d9a85a');R_(-6,-5,2,5,'#d9a85a');R_(4,-5,2,5,'#d9a85a');E_(7,-11,5.2,5.2,'#c2793a');E_(7,-10.6,3.2,3.2,'#e8b866');E_(6,-11,.6,.6,'#222');E_(8.4,-11,.6,.6,'#222');L_(-7,-8,-11,-5,'#d9a85a',1.4)};
+PRP.elephant=()=>{E_(0,-9,8.6,6,'#9aa0a6');R_(-6,-6,3,6,'#8b9097');R_(3,-6,3,6,'#8b9097');E_(8,-12,4,4,'#9aa0a6');L_(11,-10,13,-4,'#8b9097',2.4);E_(6,-12,2.6,3.4,'#868b92');E_(9,-13.4,.6,.6,'#222')};
+PRP.penguin=(t)=>{const r=Math.sin(t*3)*.08;ctx.save();ctx.rotate(r);E_(0,-5.4,3.4,5.4,'#212529');E_(0,-4.6,2,3.8,'#f8f9fa');E_(0,-11.6,2.4,2.4,'#212529');G_('#ff922b',1.6,-11,4,-10.4,1.6,-9.8);E_(1,-12,.5,.5,'#fff');ctx.restore()};
+PRP.hedge=()=>{R_(-8,-9,16,9,'#256b2a');for(let i=0;i<5;i++)E_(-6.4+i*3.2,-9,2.2,1.6,'#2f8f36');R_(-8,-9,16,2,'#2f8f36')};
+PRP.topiary=()=>{R_(-.8,-5,1.6,5,'#6b4423');E_(0,-9,4.4,4.4,'#2b8a3e');E_(0,-15,3,3,'#37b24d');E_(-1,-9.6,1.4,1.4,'#40c057')};
+PRP.fountain=(t)=>{E_(0,-1,9,4,'#adb5bd');E_(0,-2,7.4,3,'#74c0fc');R_(-1.4,-9,2.8,7,'#ced4da');E_(0,-9,3,1.2,'#dee2e6');for(let i=0;i<6;i++){const a=i*1.05,p=(t*1.2+i/6)%1;E_(Math.cos(a)*p*5,-9-Math.sin(p*3.14)*5+p*5,.9,.9,'rgba(200,235,255,.9)')}};
+PRP.barbed=()=>{for(const x of [-8,0,8])R_(x-.7,-9,1.4,9,'#6c757d');ctx.strokeStyle='#adb5bd';ctx.lineWidth=.9;for(const y of [-7,-3.6]){ctx.beginPath();ctx.moveTo(-8,y);for(let i=0;i<8;i++)ctx.lineTo(-8+i*2.3+1,y+(i%2?-1.6:1.6));ctx.stroke()}};
+PRP.rustbarrel=()=>{E_(0,-5,5,6,'#a4411a');R_(-5,-8,10,1.2,'#5a2a12');R_(-5,-3,10,1.2,'#5a2a12');E_(0,-10,4.2,1.6,'#c95a28');E_(0,-5,1.6,1.6,'#9ccc3a')};
+PRP.sawsign=(t)=>{L_(0,0,0,-10,'#5a5048',1.8);ctx.save();ctx.translate(0,-15);ctx.rotate(t*2);ctx.fillStyle='#868e96';for(let i=0;i<10;i++){ctx.rotate(.628);G_('#868e96',-1.6,-6,1.6,-6,0,-9)}ctx.beginPath();ctx.arc(0,0,6,0,6.2832);ctx.fill();ctx.fillStyle='#c92a2a';ctx.beginPath();ctx.arc(0,0,2.4,0,6.2832);ctx.fill();ctx.restore()};
+ORN.skull2=ORN.skull;
+Object.assign(THD,{
+ th_pier:['#6f7f90',.5,'lamp rail seagull crate barrel rail seagull antenna','launchtower','bolt','120,200,255'],
+ th_dread:['#4a3f35',.55,'barbed rustbarrel dead sawsign barbed crate tomb','workshop','skull','170,255,90'],
+ th_brick:['#ffd43b',.38,'bricktree brickflower brickfig brickcar bricktree brickflower brickbush','brickhouse','star',''],
+ th_brickcastle:['#74c0fc',.32,'bricktree brickfig brickbush brickcar brickflower brickfig','brickcastle','flag',''],
+ th_zoo:['#7aa84a',.42,'lion elephant penguin giraffe bush tree acacia','zoogate','leaf',''],
+ th_dragon:['#3a5a2a',.45,'fern rock flame egg dead pine rock','dragonkeep','flame','255,150,50'],
+ th_estate:['#5a7a4a',.42,'hedge topiary fountain lamp statue hedge topiary flower','gothicestate','flower',''],
+ th_wicker:['#5a4a2a',.5,'flame dead rock flame fence pumpkin tomb','wickerman','flame','255,130,30'],
+ th_oblivion:['#2a2a32',.55,'lamp barbed rock antenna crate tomb lamp','abyss','skull','150,160,220']
+});
+for(const id of Object.keys(THD)){const d=THD[id];if(!d.rgba){const n=parseInt(d[0].slice(1),16);d.rgba='rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+d[1]+')';d.pr=d[2].split(' ')}}
+const STUDS=(n,col,sp)=>(t)=>{for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=(i-j)*sp,y=(i+j-(n-1))*sp*.5;E_(x,y+1.2,sp*.42,sp*.22,shade(col,.7));E_(x,y,sp*.42,sp*.22,col)}};
+const SKEWT=(s,c,bg,w,sz)=>(t)=>{skewL();R_(-w/2,-sz*.7,w,sz*1.4,bg);txt(s,0,0,c,sz)};
+Object.assign(LM,{
+ launchtower:[['B',.1,.1,1.8,1.8,0,3,'#8d6e4f'],['B',1.4,.2,.14,.14,3,62,'#868e96'],['B',1.4,.2,.34,.06,56,60,'#868e96'],['C',1,1,.12,.1,3,122,'#adb5bd'],['C',1,1,.3,.3,98,108,'#e03131'],['C',1,1,.36,.36,118,126,'#495057'],
+  ['F',1,1,126,(t)=>{L_(0,0,0,-18,'#555',1.6);E_(0,-20,2.4,2.4,Math.sin(t*5)>0?'#ff3b3b':'#722');for(let i=0;i<6;i++)E_(-24+i*9.6,8,1.6,1.6,Math.sin(t*4+i)>0?'#7dd3fc':'#2a5a7a')}],
+  ['F',1,1,3,(t)=>{ctx.strokeStyle='#e03131';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-34,8);ctx.quadraticCurveTo(0,-20,34,-6);ctx.stroke();ctx.strokeStyle='#ffb3b3';ctx.lineWidth=1;ctx.stroke()}],PF('lamp',.1,1.9,1.5),PF('seagull',.3,.2,1.4),PF('rail',1.8,1.9,1.4)],
+ workshop:[['B',.2,.3,1.6,1.3,0,36,'#7a6a5a'],['Y',.15,.25,1.7,1.4,36,50,'#4a4038'],['C',1.6,.45,.13,.1,36,88,'#5c3a2e'],
+  ['W',.4,1.6,10,'l',.28,14,'#1e1a16'],['W',.85,1.6,10,'l',.28,14,'#9ccc3a'],['W',1.3,1.6,10,'l',.28,14,'#1e1a16'],['W',.6,1.6,0,'l',.5,8,'#2b2520'],
+  ['F',1.6,.45,88,(t)=>{for(let i=0;i<4;i++){const ph=(t*.3+i/4)%1;ctx.globalAlpha=(1-ph)*.5;E_(Math.sin(ph*4+i)*4+ph*10,-ph*30,3+ph*8,2.4+ph*6,'#6a6a6a');ctx.globalAlpha=1}}],
+  ['F',1,1.6,30,(t)=>{skewL();ctx.save();ctx.translate(0,0);ctx.rotate(t*1.6);for(let i=0;i<12;i++){ctx.rotate(.5236);G_('#868e96',-2,-9,2,-9,0,-13)}ctx.beginPath();ctx.arc(0,0,9,0,6.2832);ctx.fillStyle='#9aa0a7';ctx.fill();ctx.beginPath();ctx.arc(0,0,3,0,6.2832);ctx.fillStyle='#c92a2a';ctx.fill();ctx.restore()}],PF('barbed',.2,1.95,1.5),PF('rustbarrel',1.9,1.9,1.4),PF('dead',.1,.2,1.5)],
+ brickhouse:[['B',.3,.4,1.4,1.2,0,16,'#e03131'],['B',.3,.4,1.4,1.2,16,32,'#fcc419'],['B',.3,.4,1.4,1.2,32,48,'#339af0'],['B',.2,.3,1.6,1.4,48,57,'#40c057'],
+  ['F',1,1,57,STUDS(4,'#51cf66',11)],['W',.85,1.6,0,'l',.3,14,'#f1f3f5'],['W',.45,1.6,20,'l',.25,10,'#fff'],['W',1.3,1.6,20,'l',.25,10,'#fff'],['W',.85,1.6,36,'l',.3,9,'#fff'],
+  PF('brickfig',.1,1.9,1.9),PF('brickcar',1.8,1.9,1.5),PF('bricktree',1.9,.2,1.5)],
+ brickcastle:[['B',.45,.45,1.1,1.1,0,28,'#e03131'],['B',.45,.45,1.1,1.1,28,44,'#f1f3f5'],['F',1,1,44,STUDS(3,'#e9ecef',11)],
+  ...[[.02,.02],[1.42,.02],[.02,1.42],[1.42,1.42]].flatMap((q,i)=>[['B',q[0],q[1],.56,.56,0,40,'#339af0'],['B',q[0],q[1],.56,.56,40,62,'#fcc419'],['F',q[0]+.28,q[1]+.28,62,STUDS(2,i%2?'#ffe066':'#fff3a0',9)]]),
+  ['W',.8,1.55,0,'l',.4,16,'#5c3d1a'],['F',1,1,44,(t)=>{L_(0,-4,0,-26,'#555',1.4);G_('#e03131',0,-26,14+Math.sin(t*4)*1.5,-21,0,-15)}],PF('brickfig',.15,1.95,1.9),PF('brickfig',1.85,1.95,1.9)],
+ zoogate:[['B',.15,.9,.34,.34,0,50,'#c2793a'],['B',1.51,.9,.34,.34,0,50,'#c2793a'],['B',.15,.9,1.7,.34,50,60,'#a9744f'],
+  ['F',.32,1.07,50,()=>PRP.lion()],['F',1.68,1.07,50,()=>PRP.elephant()],['F',1,1.12,60,SKEWT('ZOO','#fff3bf','#4a7a2a',46,12)],PF('giraffe',.1,.2,1.5),PF('penguin',1.9,.3,1.8),PF('acacia',1.7,1.9,1.4),PF('bush',.2,1.9,1.5)],
+ dragonkeep:[['C',1,1,.42,.34,0,72,'#8d8a7a'],['C',1,1,.52,.02,72,98,'#2f7a3a'],
+  ['F',1,1,0,(t)=>{ctx.lineCap='round';const g='#3f9e44',d='#2b6e2f';ctx.strokeStyle=d;ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(34,4);ctx.bezierCurveTo(50,-18,-44,-30,-30,-48);ctx.bezierCurveTo(-18,-62,34,-60,16,-78);ctx.stroke();ctx.strokeStyle=g;ctx.lineWidth=8;ctx.stroke();
+   ctx.setLineDash([2,4]);ctx.strokeStyle='#2b6e2f';ctx.lineWidth=9;ctx.stroke();ctx.setLineDash([]);ctx.lineCap='butt';
+   G_('#2f7a3a',26,-52,50,-72,40,-46);G_('#40c057',26,-50,44,-62,38,-48);
+   G_(g,8,-80,22,-86,26,-78,10,-72);E_(18,-82,1.4,1.4,'#ffd43b');G_('#ffd43b',9,-86,12,-96,15,-86);const f=1+Math.sin(t*10)*.2;G_('#ff6b1a',8,-76,-8,-72*1,-26*f,-70);G_('#ffd43b',8,-76,-4,-73,-14*f,-72)}],
+  PF('rock',.1,.2,1.6),PF('egg',1.9,1.9,1.6),PF('fern',.2,1.9,1.5)],
+ gothicestate:[['B',.3,.5,1.4,1.1,0,40,'#9a9288'],['Y',.2,.4,1.6,1.3,40,64,'#3b3f4a'],['B',.2,.45,.4,.4,40,70,'#a89f94'],['Y',.16,.41,.48,.48,70,92,'#2b2f38'],['B',1.4,.45,.4,.4,40,70,'#a89f94'],['Y',1.36,.41,.48,.48,70,92,'#2b2f38'],
+  ['W',.5,1.6,14,'l',.18,14,'#ffd88a'],['W',.85,1.6,14,'l',.18,14,'#ffd88a'],['W',1.2,1.6,14,'l',.18,14,'#ffd88a'],['W',.85,1.6,0,'l',.3,12,'#2a2218'],PF('fountain',1,1.92,1.6),PF('hedge',.2,1.9,1.5),PF('hedge',1.85,1.9,1.5),PF('topiary',.15,.2,1.6),PF('topiary',1.9,.2,1.6)],
+ wickerman:[['F',1,1,-3,(t)=>{E_(0,3,46,14,'#4a3f2a');E_(0,2,40,11,'#6a5a3a')}],
+  ['F',1,1.1,0,(t)=>{const w='#b88a4a',d='#8a5f2a';R_(-20,-62,10,4,w);R_(10,-62,10,4,w);
+   ctx.lineCap='round';L_(-8,-52,-24,-72,w,6);L_(8,-52,24,-72,w,6);L_(-24,-72,-27,-82,w,5);L_(24,-72,27,-82,w,5);
+   R_(-12,-56,24,30,w);E_(0,-62,10,10,w);R_(-12,-26,9,26,w);R_(3,-26,9,26,w);
+   ctx.strokeStyle=d;ctx.lineWidth=1.2;for(let i=-3;i<=3;i++){L_(-12,-56+i*5+15,12,-56+i*5+19,d,1.2);L_(-12,-26+i*4,-3,-26+i*4+3,d,1.2);L_(3,-26+i*4,12,-26+i*4+3,d,1.2)}for(let i=0;i<5;i++)L_(-12+i*5.4,-56,-12+i*5.4+3,-26,d,1);ctx.lineCap='butt';
+   const f=1+Math.sin(t*9)*.18;for(const [x,y,s] of [[0,-72,1.4],[-26,-84,1],[26,-84,1],[-10,-58,.9],[10,-58,.9],[0,-40,.8]]){G_('#ff5a0a',x-5*s,y,x+5*s,y,x,y-18*s*f);G_('#ffd43b',x-2.6*s,y,x+2.6*s,y,x,y-10*s*f)}
+   for(let i=0;i<8;i++){const ph=(t*.6+i/8)%1;ctx.globalAlpha=1-ph;E_(Math.sin(i*3)*18,-86-ph*40,1.3,1.3,'#ffb347');ctx.globalAlpha=1}}],PF('flame',.2,.2,1.5),PF('flame',1.8,.2,1.5),PF('flame',.2,1.8,1.5),PF('flame',1.8,1.8,1.5)],
+ abyss:[['B',.2,.2,1.6,1.6,0,8,'#2b2b33'],['F',1,1,8,(t)=>{E_(0,0,42,20,'#4a4a54');E_(0,2,36,16,'#050507');for(let i=0;i<5;i++){const ph=(t*.25+i/5)%1;ctx.globalAlpha=(1-ph)*.5;E_(Math.sin(i*2.2)*18,-ph*34,18+ph*14,6+ph*5,'#c8d0dc');ctx.globalAlpha=1}}],
+  ['B',.2,.2,.18,.18,8,92,'#16161c'],['B',1.62,.2,.18,.18,8,92,'#16161c'],['B',.2,.2,1.6,.18,84,92,'#16161c'],['B',.2,1.62,.18,.18,8,60,'#16161c'],['B',1.62,1.62,.18,.18,8,60,'#16161c'],
+  ['F',1,.3,70,SKEWT('ABYSS','#ffd43b','#16161c',46,12)],['F',1,1,96,(t)=>{E_(-30,0,2.2,2.2,Math.sin(t*3)>0?'#ff3b3b':'#722');E_(30,0,2.2,2.2,Math.sin(t*3+3)>0?'#ff3b3b':'#722')}],PF('lamp',.1,1.95,1.5),PF('barbed',1.8,1.95,1.5)]
+});
 /* landmark placement: a free 2x2 (else 1x1) block near the ride, on the far side */
 function lmBlock(b){
  const key=S.ver+':'+VR;if(b._lmk===key)return b._lm;
@@ -2221,7 +2297,7 @@ function drawLM(lm,x0,y0,k,t){
 }
 function rglow(p,r,rgb,a){const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],r);g.addColorStop(0,'rgba('+rgb+','+a+')');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fillRect(p[0]-r,p[1]-r,r*2,r*2)}
 const FLY=new Set(['bat','ghost','bubble','balloon','ufo','sparkle']);
-FLATP.add('bog');FLY.add('planet');FLY.add('wingship');FLY.add('fighter');FLY.add('hologram');
+FLY.add('seagull');FLATP.add('bog');FLY.add('planet');FLY.add('wingship');FLY.add('fighter');FLY.add('hologram');
 function queueTheme(b,items,t){
  const T=RT[b.rt],D=THD[b.rt];if(!T||!D)return;
  const tl=rtTiles(b),np=D.pr.length,coast=b.type==='coaster',lmb=LM[D[3]]?lmBlock(b):null,lk=lmb?lmb[2]:0,lx=lmb?lmb[0]:0,ly=lmb?lmb[1]:0;
